@@ -32,3 +32,33 @@ env/
 htmlcov/
 *.egg-info/
 .DS_Store
+
+# Local Environments (CRITICAL)
+conda_env/
+.venv/
+venv/
+env/
+
+# PyInstaller Build Artifacts
+build/
+dist/
+*.manifest
+
+# Python & Test Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment Variables & Secrets
+.env
+.env.*
+
+# IDE & OS Files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
