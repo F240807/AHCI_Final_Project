@@ -23,38 +23,20 @@ class TeachersScreen(ctk.CTkFrame):
     def _build(self):
         pad = Spacing.XL
 
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, 0))
-        SectionHeader(
-            top_row, "Teacher Management",
-            f"Total {len(self._state.teachers)} faculty members in SQLite registry",
-        ).pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         # Toolbar
         toolbar = ctk.CTkFrame(self, fg_color="transparent")
         toolbar.pack(fill="x", padx=pad, pady=(Spacing.SM, Spacing.SM))
 
-        search = ctk.CTkEntry(
-            toolbar,
-            textvariable=self._search_var,
-            placeholder_text="🔍  Search teacher name or subject...",
-            height=34, width=240, corner_radius=8,
-            font=(Fonts.FAMILY, Fonts.SIZE_SM),
-            fg_color=Colors.BG_INPUT, border_color=Colors.BORDER,
-            text_color=Colors.TEXT_PRIMARY,
-        )
-        search.pack(side="left")
-        self._search_var.trace_add("write", lambda *_: self._filter_table())
-
         ctk.CTkButton(
-            toolbar, text="＋  Add Teacher",
+            toolbar, text="+  Add Teacher",
             height=36, corner_radius=8,
             font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
             fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK,
             text_color=Colors.TEXT_WHITE,
             command=self._open_add_form,
-        ).pack(side="right")
+        ).pack(side="left")  # Figma: Add Teacher on the left, no search field
 
         # ── StateView Container ───────────────────────────────────────────────
         self._state_view = StateView(
@@ -70,7 +52,7 @@ class TeachersScreen(ctk.CTkFrame):
         if mode == "content":
             self._state_view.set_state("content")
         elif mode == "empty":
-            self._state_view.set_state("empty", title="No Teachers Found", message="No active faculty members registered in the selected department.", action_text="＋ Add New Teacher")
+            self._state_view.set_state("empty", title="No Teachers Found", message="No active faculty members registered in the selected department.", action_text="+ Add New Teacher")
         elif mode == "loading":
             self._state_view.set_state("loading", title="Fetching Faculty Directory...", message="Compiling teacher course assignments and homeroom links from SQLite.")
         elif mode == "error":
@@ -99,7 +81,7 @@ class TeachersScreen(ctk.CTkFrame):
 
         columns = [
             {"key": "id",              "label": "ID",          "width": 60,  "align": "w"},
-            {"key": "name",            "label": "Teacher Name", "width": 200, "align": "w"},
+            {"key": "name",            "label": "Teacher Name", "width": 180, "align": "w"},
             {"key": "subject",         "label": "Subject",      "width": 150, "align": "w"},
             {"key": "qualification",   "label": "Qualification","width": 160, "align": "w"},
             {"key": "experience",      "label": "Exp (Yrs)",    "width": 80,  "align": "center"},
@@ -115,6 +97,7 @@ class TeachersScreen(ctk.CTkFrame):
             on_edit=self._open_edit_form,
             on_delete=self._delete_teacher,
             row_color_fn=lambda r: "#FFFBF0" if r.get("status") == "On Leave" else None,
+            show_search=False,
         )
         self._table.pack(fill="both", expand=True, padx=pad, pady=(0, pad))
 

@@ -8,7 +8,7 @@ Supports Administrator, Teacher, and Parent roles.
 import customtkinter as ctk
 from app.config import (
     Colors, Fonts, Spacing, SIDEBAR_WIDTH, NAV_ITEMS,
-    ROLE_ADMIN, ROLE_TEACHER, ROLE_PARENT, APP_NAME, SCHOOL_NAME,
+    ROLE_ADMIN, ROLE_TEACHER, ROLE_PARENT, APP_NAME,
 )
 
 
@@ -33,67 +33,54 @@ class Sidebar(ctk.CTkFrame):
         self._build()
 
     def _build(self):
-        # ── Logo / Brand ────────────────────────────────────────────────────
-        brand = ctk.CTkFrame(self, fg_color=Colors.SECONDARY_DARK,
-                              corner_radius=0, height=78)
+        # ── Logo / Brand (Figma: round blue logo + "EduTrack") ────────────────
+        brand = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0, height=72)
         brand.pack(fill="x")
         brand.pack_propagate(False)
 
-        # Blue accent left bar
-        ctk.CTkFrame(brand, width=4, fg_color=Colors.PRIMARY,
-                     corner_radius=0).pack(side="left", fill="y")
+        logo = ctk.CTkFrame(brand, width=40, height=40, fg_color="#1976D2", corner_radius=20)
+        logo.pack(side="left", padx=(20, 12), pady=16)
+        logo.pack_propagate(False)
+        ctk.CTkLabel(logo, text="🎓", font=(Fonts.FAMILY, 18),
+                     text_color=Colors.TEXT_WHITE).pack(expand=True)
 
         ctk.CTkLabel(
-            brand, text="🎓",
-            font=(Fonts.FAMILY, 26),
-            text_color="#90CAF9",
-        ).pack(side="left", padx=(12, 8), pady=10)
-
-        brand_text = ctk.CTkFrame(brand, fg_color="transparent")
-        brand_text.pack(side="left", pady=10)
-        ctk.CTkLabel(
-            brand_text, text=APP_NAME,
-            font=(Fonts.FAMILY, Fonts.SIZE_XL, Fonts.WEIGHT_BOLD),
+            brand, text=APP_NAME,
+            font=(Fonts.FAMILY, Fonts.SIZE_2XL, Fonts.WEIGHT_BOLD),
             text_color=Colors.TEXT_WHITE,
             anchor="w",
-        ).pack(anchor="w")
-        ctk.CTkLabel(
-            brand_text, text=SCHOOL_NAME,
-            font=(Fonts.FAMILY, Fonts.SIZE_XS),
-            text_color=Colors.SIDEBAR_TEXT,
-            anchor="w",
-            wraplength=165,
-        ).pack(anchor="w")
+        ).pack(side="left")
 
-        # ── Role Indicator ───────────────────────────────────────────────────
-        role_bar = ctk.CTkFrame(self, fg_color="#0F2440", corner_radius=0, height=34)
-        role_bar.pack(fill="x")
-        role_bar.pack_propagate(False)
-
-        role_icons  = {ROLE_ADMIN: "🛡", ROLE_TEACHER: "📚", ROLE_PARENT: "👨‍👩‍👧"}
-        role_colors = {ROLE_ADMIN: "#64B5F6", ROLE_TEACHER: "#80CBC4", ROLE_PARENT: "#CE93D8"}
-        ri = role_icons.get(self._state.current_role, "●")
-        rc = role_colors.get(self._state.current_role, "#64B5F6")
+        # ── Role Indicator (Figma: outlined "<Role> Portal" pill) ──────────────
+        portal_name = {
+            ROLE_ADMIN: "Administrator Portal",
+            ROLE_TEACHER: "Teacher Portal",
+            ROLE_PARENT: "Parent Portal",
+        }.get(self._state.current_role, "Portal")
+        role_pill = ctk.CTkFrame(self, fg_color="#1A3A63", corner_radius=4,
+                                 border_width=1, border_color="#2E5A8C", height=30)
+        role_pill.pack(fill="x", padx=20, pady=(4, 0))
+        role_pill.pack_propagate(False)
         ctk.CTkLabel(
-            role_bar,
-            text=f"  {ri}  {self._state.current_role} Portal",
-            font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
-            text_color=rc,
+            role_pill,
+            text=f"🛡  {portal_name}",
+            font=(Fonts.FAMILY, Fonts.SIZE_SM),
+            text_color="#4FC3F7",
             anchor="w",
-        ).pack(side="left", padx=10)
+        ).pack(side="left", padx=12)
 
         # ── Navigation Label ─────────────────────────────────────────────────
         ctk.CTkLabel(
             self,
-            text="  NAVIGATION",
+            text="NAVIGATION",
             font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
             text_color=Colors.SIDEBAR_ICON,
             anchor="w",
-        ).pack(anchor="w", padx=12, pady=(14, 4))
+        ).pack(anchor="w", padx=24, pady=(24, 6))
 
         # ── Scrollable Navigation Items Area ─────────────────────────────────
-        nav_container = ctk.CTkScrollableFrame(self, fg_color="transparent", corner_radius=0)
-        nav_container.pack(fill="both", expand=True, padx=2)
+        nav_container = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
+        nav_container.pack(fill="both", expand=True, padx=6)
 
         nav_items = NAV_ITEMS.get(self._state.current_role, [])
         for item in nav_items:
@@ -104,7 +91,7 @@ class Sidebar(ctk.CTkFrame):
         bottom_anchor.pack(side="bottom", fill="x", pady=(0, 12))
 
         # Divider
-        ctk.CTkFrame(bottom_anchor, height=1, fg_color="#243D5E",
+        ctk.CTkFrame(bottom_anchor, height=1, fg_color="#22395A",
                      corner_radius=0).pack(fill="x", padx=14, pady=(0, 10))
 
         # User Profile Block Row (Clickable to open profile)
@@ -157,11 +144,11 @@ class Sidebar(ctk.CTkFrame):
         # ── Logout Button ──────────────────────────────
         logout_btn = ctk.CTkButton(
             bottom_anchor,
-            text="🚪  Logout Session",
+            text="↩  Logout Session",
             height=34,
             corner_radius=8,
             font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-            fg_color="#D32F2F",
+            fg_color="#C62828",
             text_color=Colors.TEXT_WHITE,
             hover_color="#B71C1C",
             command=self._logout_fn,
@@ -175,8 +162,8 @@ class Sidebar(ctk.CTkFrame):
             container,
             text=f"  {icon}   {label}",
             anchor="w",
-            height=38,
-            corner_radius=8,
+            height=40,
+            corner_radius=6,
             font=(Fonts.FAMILY, Fonts.SIZE_MD,
                   Fonts.WEIGHT_BOLD if is_active else Fonts.WEIGHT_NORMAL),
             fg_color=Colors.SIDEBAR_ACTIVE_BG if is_active else "transparent",

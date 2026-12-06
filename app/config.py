@@ -41,7 +41,7 @@ class Colors:
     PRIMARY       = "#1565C0"   # Deep Blue (4.8:1 contrast on white)
     PRIMARY_DARK  = "#0D47A1"   # Darker blue (hover)
     PRIMARY_LIGHT = "#E3F2FD"   # Light blue tint (backgrounds)
-    SECONDARY     = "#1E3A5F"   # Dark Navy Blue (sidebar)
+    SECONDARY     = "#183153"   # Dark Navy (hero banners) – sampled from Figma hi-fi
     SECONDARY_DARK= "#152B47"   # Darker navy (active items)
     ACCENT        = "#00897B"   # Teal – positive actions
 
@@ -62,7 +62,7 @@ class Colors:
     # Neutrals
     BG_MAIN       = "#F4F7FA"   # Page background – very light blue-gray
     BG_CARD       = "#FFFFFF"   # Card / panel
-    BG_SIDEBAR    = "#1E3A5F"   # Sidebar background
+    BG_SIDEBAR    = "#152945"   # Sidebar background – Figma hi-fi navy
     BG_TOPBAR     = "#FFFFFF"   # Top bar background
     BG_INPUT      = "#F8FAFC"   # Input field background
     BG_TABLE_ROW  = "#FFFFFF"
@@ -83,11 +83,11 @@ class Colors:
     DIVIDER        = "#E2E8F0"
 
     # Sidebar (Ensured > 5.5:1 contrast on #1E3A5F)
-    SIDEBAR_TEXT        = "#C9DCF2"  # 6.2:1 contrast against #1E3A5F
+    SIDEBAR_TEXT        = "#C9DCF2"  # ≈9:1 contrast against #152945
     SIDEBAR_ICON        = "#93B7DC"
     SIDEBAR_ACTIVE_BG   = "#1565C0"
     SIDEBAR_ACTIVE_TEXT = "#FFFFFF"
-    SIDEBAR_HOVER_BG    = "#243D5E"
+    SIDEBAR_HOVER_BG    = "#1E3A5F"
 
     # Attendance Colors
     PRESENT_COLOR = "#1B5E20"
@@ -159,7 +159,7 @@ class Spacing:
     XXL = 28
     SECTION = 32
 
-SIDEBAR_WIDTH     = 240
+SIDEBAR_WIDTH     = 256   # Figma sidebar width
 TOPBAR_HEIGHT     = 64
 CARD_CORNER       = 10
 BUTTON_CORNER     = 8
@@ -168,37 +168,32 @@ TABLE_ROW_HEIGHT  = 40
 
 # ─── Navigation Items per Role ───────────────────────────────────────────────
 NAV_ITEMS = {
+    # Matches the Phase 4 hi-fi Figma sidebars (Admin / Teacher / Parent navigation frames).
+    # Screens not listed here (attendance, timetable, help, onboarding for Admin) stay reachable
+    # through dashboard shortcuts and in-screen buttons, exactly as in the Figma prototype.
     ROLE_ADMIN: [
-        {"key": "dashboard",   "label": "Dashboard",          "icon": "⊞"},
-        {"key": "students",    "label": "Students",           "icon": "👤"},
-        {"key": "teachers",    "label": "Teachers",           "icon": "🎓"},
-        {"key": "classes",     "label": "Classes",            "icon": "🏫"},
-        {"key": "attendance",  "label": "Attendance",         "icon": "✓"},
-        {"key": "marks",       "label": "Marks & Performance","icon": "📊"},
-        {"key": "timetable",   "label": "Timetable",          "icon": "📅"},
-        {"key": "reports",     "label": "Reports & Analytics","icon": "📋"},
-        {"key": "onboarding",  "label": "Interactive Tour",   "icon": "✨"},
-        {"key": "settings",    "label": "System Settings",    "icon": "⚙"},
-        {"key": "profile",     "label": "My Profile",         "icon": "👤"},
-        {"key": "help",        "label": "Help & Support",     "icon": "❓"},
+        {"key": "dashboard",   "label": "Dashboard",           "icon": "⊞"},
+        {"key": "students",    "label": "Students",            "icon": "👤"},
+        {"key": "teachers",    "label": "Teachers",            "icon": "🎓"},
+        {"key": "classes",     "label": "Classes",             "icon": "▢"},
+        {"key": "reports",     "label": "Marks & Performance", "icon": "📊"},
+        {"key": "settings",    "label": "System Settings",     "icon": "⚙"},
+        {"key": "profile",     "label": "My Profile",          "icon": "👤"},
     ],
     ROLE_TEACHER: [
-        {"key": "dashboard",   "label": "Dashboard",          "icon": "⊞"},
-        {"key": "attendance",  "label": "Mark Attendance",    "icon": "✓"},
-        {"key": "marks",       "label": "Enter Marks",        "icon": "📊"},
-        {"key": "timetable",   "label": "My Timetable",       "icon": "📅"},
-        {"key": "reports",     "label": "Class Reports",      "icon": "📋"},
-        {"key": "onboarding",  "label": "Quick Tour",         "icon": "✨"},
-        {"key": "profile",     "label": "My Profile",         "icon": "👤"},
-        {"key": "help",        "label": "Help & Support",     "icon": "❓"},
+        {"key": "dashboard",   "label": "Dashboard",           "icon": "⊞"},
+        {"key": "attendance",  "label": "Mark Attendance",     "icon": "✓"},
+        {"key": "marks",       "label": "Enter Marks",         "icon": "📊"},
+        {"key": "timetable",   "label": "My Timetable",        "icon": "📅"},
+        {"key": "profile",     "label": "My Profile",          "icon": "👤"},
+        {"key": "settings",    "label": "System Settings",     "icon": "⚙"},
     ],
     ROLE_PARENT: [
-        {"key": "parent_dashboard", "label": "Child Overview",     "icon": "⊞"},
-        {"key": "attendance",       "label": "Attendance Record",  "icon": "✓"},
-        {"key": "marks",            "label": "Marks & Gradebook",  "icon": "📊"},
-        {"key": "timetable",        "label": "Class Timetable",    "icon": "📅"},
-        {"key": "onboarding",       "label": "Parent Guide",       "icon": "✨"},
-        {"key": "profile",          "label": "Guardian Profile",   "icon": "👤"},
-        {"key": "help",             "label": "School Helpdesk",    "icon": "❓"},
+        {"key": "parent_dashboard", "label": "Child Overview",    "icon": "⊞"},
+        {"key": "attendance",       "label": "Attendance Record", "icon": "✓"},
+        {"key": "marks",            "label": "Marks & Gradebook", "icon": "📊"},
+        {"key": "timetable",        "label": "Class Timetable",   "icon": "📅"},
+        {"key": "profile",          "label": "Guardian Profile",  "icon": "👤"},
+        {"key": "settings",         "label": "System Settings",   "icon": "⚙"},
     ],
 }

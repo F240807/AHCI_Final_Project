@@ -27,6 +27,7 @@ from app.state import AppState
 from app.components.sidebar import Sidebar
 from app.components.topbar  import TopBar
 from app.components.toast   import ToastManager
+from app.components.state_view import STATE_SHORTCUTS
 
 # ── Screen imports (14 Real Screens) ──────────────────────────────────────────
 from app.screens.login            import LoginScreen
@@ -61,6 +62,7 @@ SCREEN_MAP = {
 }
 
 SCREEN_TITLES = {
+    # (title, subtitle) shown in the top bar – copy taken from the Phase 4 Figma frames.
     "dashboard":        ("Institutional Dashboard",  "Overview, KPIs, and quick shortcuts"),
     "parent_dashboard": ("Parent & Guardian Portal", "Real-time child academic tracking & communications"),
     "students":         ("Student Management",       "Admin  /  Students Registry"),
@@ -69,11 +71,17 @@ SCREEN_TITLES = {
     "attendance":       ("Attendance Registry",      "Real-time presence tracking and bulk class operations"),
     "marks":            ("Performance & Marks",      "Examination scores, grading curves, and term report cards"),
     "timetable":        ("Timetable Matrix",         "Weekly educational period schedule and conflict matrix"),
-    "reports":          ("Reports & Analytics",      "Dynamic multi-faceted aggregation, live trends, and document exports"),
+    "reports":          ("Reports & Analytics",      ""),
     "onboarding":       ("Interactive System Tour",  "Step-by-step feature walkthrough and quick-start guide"),
-    "settings":         ("System & Accessibility",   "Institutional metadata, visual density, and offline sync"),
-    "profile":          ("My Account & Profile",     "Personal credentials, contact info, and activity log"),
+    "settings":         ("System & Accessibility",   "School settings, display preferences, and synchronization"),
+    "profile":          ("My Account & Profile",     "Personal details, contact information, and account security"),
     "help":             ("Helpdesk & User Guidance", "Interactive documentation, accessibility cheat sheets, and technical support"),
+}
+
+# Role-specific top-bar copy where the Figma frames differ per role.
+ROLE_SCREEN_TITLES = {
+    (ROLE_TEACHER, "settings"): ("Preferences & Accessibility", "Personal display preferences and classroom details"),
+    (ROLE_PARENT,  "settings"): ("Preferences & Accessibility", "Personal display preferences and your child\u2019s school details"),
 }
 
 
@@ -115,6 +123,10 @@ class EduTrackApp(ctk.CTk):
 
         # ── Role switch event (from sidebar demo switcher) ────────────────────
         self.bind("<<RoleSwitch>>", self._on_role_switch)
+
+        # ── State demo shortcuts (Ctrl+1 Normal · 2 Empty · 3 Loading · 4 Error · 5 Offline)
+        for key, mode in STATE_SHORTCUTS.items():
+            self.bind_all(f"<Control-Key-{key}>", lambda e, m=mode: self._switch_screen_state(m))
 
     # ── Login ─────────────────────────────────────────────────────────────────
 
@@ -195,7 +207,10 @@ class EduTrackApp(ctk.CTk):
 
         # Update topbar title
         if self._topbar and self._topbar.winfo_exists():
-            title, subtitle = SCREEN_TITLES.get(screen_key, (screen_key.title(), ""))
+            title, subtitle = ROLE_SCREEN_TITLES.get(
+                (self._state.current_role, screen_key),
+                SCREEN_TITLES.get(screen_key, (screen_key.title(), "")),
+            )
             self._topbar.set_page(title, subtitle)
 
         # Instantiate new screen
@@ -218,6 +233,17 @@ class EduTrackApp(ctk.CTk):
         ctk.CTkLabel(f, text=f"Screen '{key}' not found.",
                      font=(Fonts.FAMILY, Fonts.SIZE_2XL),
                      text_color=Colors.TEXT_MUTED).place(relx=0.5, rely=0.5, anchor="center")
+
+    def _switch_screen_state(self, mode: str):
+        """Switch the visible screen to a demo state (Empty/Loading/Error/Offline/Normal)."""
+        screen = self._current_screen_widget
+        if screen is None or not screen.winfo_exists():
+            return
+        handler = getattr(screen, "_on_state_switch", None)
+        if handler is None:
+            return
+        handler(mode)
+        self._state.offline_mode = (mode == "offline")
 
     # ── Toast ─────────────────────────────────────────────────────────────────
 

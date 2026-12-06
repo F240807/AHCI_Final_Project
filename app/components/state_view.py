@@ -19,6 +19,8 @@ class StateView(ctk.CTkFrame):
       - 'offline': Offline banner / local cache indicator
     """
 
+    SHOW_DIAGNOSTIC_CODES = False
+
     def __init__(self, parent, state_mode: str = "content", on_retry=None, on_action=None, **kwargs):
         super().__init__(parent, fg_color="transparent", corner_radius=0, **kwargs)
         self._current_state = state_mode
@@ -127,14 +129,15 @@ class StateView(ctk.CTkFrame):
         ctk.CTkLabel(parent, text=t, font=(Fonts.FAMILY, Fonts.SIZE_XL, Fonts.WEIGHT_BOLD), text_color=Colors.DANGER).pack()
         ctk.CTkLabel(parent, text=m, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_SECONDARY, wraplength=440, justify="center").pack(pady=(6, 10))
 
-        if details:
+        # Phase 4 (Sec 5.3): show plain-language errors only – technical codes are logged, not shown.
+        if details and self.SHOW_DIAGNOSTIC_CODES:
             df = ctk.CTkFrame(parent, fg_color=Colors.BG_INPUT, corner_radius=6, border_width=1, border_color=Colors.BORDER)
             df.pack(fill="x", padx=16, pady=(0, 16))
             ctk.CTkLabel(df, text=f"Diagnostic Code: {details}", font=(Fonts.FAMILY_MONO, Fonts.SIZE_XS), text_color=Colors.TEXT_MUTED).pack(padx=12, pady=6)
 
         if self._on_retry:
             ctk.CTkButton(
-                parent, text="⟳  Retry Operation",
+                parent, text="⟳  Try Again",
                 height=36, corner_radius=8,
                 font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
                 fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK,
@@ -162,10 +165,33 @@ class StateView(ctk.CTkFrame):
             ).pack()
 
 
+# Keyboard shortcuts used by main.py to switch the active screen's state (demo/evaluation aid).
+STATE_SHORTCUTS = {
+    "1": "content",
+    "2": "empty",
+    "3": "loading",
+    "4": "error",
+    "5": "offline",
+}
+
+
 class StateSwitchDemoBar(ctk.CTkFrame):
     """
-    A subtle test strip that allows HCI evaluators to switch between Empty, Loading, Error, Offline, and Content states.
+    Optional test strip that lets HCI evaluators switch between Empty, Loading, Error, Offline,
+    and Content states. It is NOT part of the Phase 4 Figma design, so it stays hidden unless
+    `StateSwitchDemoBar.VISIBLE` is set to True. The same states remain reachable with the
+    Ctrl+1 … Ctrl+5 shortcuts registered in main.py.
     """
+
+    VISIBLE = False
+
+    def pack(self, *args, **kwargs):
+        if self.VISIBLE:
+            super().pack(*args, **kwargs)
+
+    def grid(self, *args, **kwargs):
+        if self.VISIBLE:
+            super().grid(*args, **kwargs)
 
     def __init__(self, parent, on_switch_fn, **kwargs):
         super().__init__(

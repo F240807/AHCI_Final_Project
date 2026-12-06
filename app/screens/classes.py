@@ -23,18 +23,12 @@ class ClassesScreen(ctk.CTkFrame):
     def _build(self):
         pad = Spacing.XL
 
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, 0))
-        SectionHeader(
-            top_row, "Classes & Sections",
-            f"{len(self._state.classes)} academic rooms in SQLite database | Grades 1–10"
-        ).pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         toolbar = ctk.CTkFrame(self, fg_color="transparent")
         toolbar.pack(fill="x", padx=pad, pady=(Spacing.SM, Spacing.SM))
         ctk.CTkButton(
-            toolbar, text="＋  Add Class Section",
+            toolbar, text="+  Add Class Section",
             height=36, corner_radius=8,
             font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
             fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK,
@@ -56,7 +50,7 @@ class ClassesScreen(ctk.CTkFrame):
         if mode == "content":
             self._state_view.set_state("content")
         elif mode == "empty":
-            self._state_view.set_state("empty", title="No Classes Configured", message="No active classrooms found in the institutional registry.", action_text="＋ Add Class Section")
+            self._state_view.set_state("empty", title="No Classes Configured", message="No active classrooms found in the institutional registry.", action_text="+ Add Class Section")
         elif mode == "loading":
             self._state_view.set_state("loading", title="Retrieving Class Structures...", message="Loading room allocations, class teachers, and student capacities from SQLite.")
         elif mode == "error":
@@ -117,6 +111,8 @@ class ClassesScreen(ctk.CTkFrame):
                 hover_color=Colors.PRIMARY_LIGHT if not is_sel else Colors.PRIMARY_DARK,
                 command=lambda c=cls: self._show_class(c),
             )
+            if getattr(btn, "_text_label", None) is not None:
+                btn._text_label.configure(justify="left")  # Figma: left-aligned two-line list items
             btn.pack(fill="x", padx=6, pady=2)
             self._class_btns[cls["id"]] = btn
 

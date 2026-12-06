@@ -50,13 +50,7 @@ class TimetableScreen(ctk.CTkFrame):
         pad = Spacing.XL
         role = self._state.current_role
 
-        # Top Bar
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, Spacing.SM))
-        
-        sub_text = "Weekly period schedule & click-to-edit conflict matrix" if self._editable else "Weekly educational period schedule"
-        SectionHeader(top_row, "Timetable Matrix", sub_text).pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         # Toolbar
         toolbar = ctk.CTkFrame(self, fg_color="transparent")
@@ -64,9 +58,7 @@ class TimetableScreen(ctk.CTkFrame):
 
         # Dynamic Dropdown Menu
         self._class_var = ctk.StringVar(value=self._sel_class)
-        ctk.CTkLabel(toolbar, text="Select View:",
-                     font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-                     text_color=Colors.TEXT_SECONDARY).pack(side="right", padx=(0, 8))
+        # Figma: "Select View:" label sits to the LEFT of the class dropdown.
         ctk.CTkOptionMenu(
             toolbar, values=self._allowed_options, variable=self._class_var,
             width=210, height=34, font=(Fonts.FAMILY, Fonts.SIZE_SM),
@@ -74,6 +66,9 @@ class TimetableScreen(ctk.CTkFrame):
             text_color=Colors.TEXT_PRIMARY,
             command=self._reload,
         ).pack(side="right")
+        ctk.CTkLabel(toolbar, text="Select View:",
+                     font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
+                     text_color=Colors.TEXT_SECONDARY).pack(side="right", padx=(0, 8))
 
         if self._editable:
             ctk.CTkButton(
@@ -174,7 +169,7 @@ class TimetableScreen(ctk.CTkFrame):
             ctk.CTkLabel(hrow, text=period,
                          width=130 if not is_break else 95,
                          font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
-                         text_color=Colors.ACCENT if is_break else Colors.TEXT_WHITE,
+                         text_color="#B3E5FC" if is_break else Colors.TEXT_WHITE,  # readable on blue header
                          anchor="center").pack(side="left", padx=1)
 
         # Day rows

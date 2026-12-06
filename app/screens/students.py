@@ -32,13 +32,7 @@ class StudentsScreen(ctk.CTkFrame):
     def _build(self):
         pad = Spacing.XL
 
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, 0))
-        SectionHeader(
-            top_row, "Student Management",
-            f"Total {len(self._state.students)} enrolled students in SQLite registry",
-        ).pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         # Toolbar
         toolbar = ctk.CTkFrame(self, fg_color="transparent")
@@ -63,20 +57,21 @@ class StudentsScreen(ctk.CTkFrame):
 
         # Search
         self._search_var = ctk.StringVar()
+        # No textvariable: CustomTkinter hides the placeholder when one is bound.
         search = ctk.CTkEntry(
             toolbar,
-            textvariable=self._search_var,
             placeholder_text="🔍  Search student name or roll...",
-            height=34, width=220, corner_radius=8,
+            height=34, width=380, corner_radius=8,
             font=(Fonts.FAMILY, Fonts.SIZE_SM),
-            fg_color=Colors.BG_INPUT, border_color=Colors.BORDER,
-            text_color=Colors.TEXT_PRIMARY,
+            fg_color=Colors.BG_CARD, border_color=Colors.BORDER,
+            text_color=Colors.TEXT_PRIMARY, placeholder_text_color=Colors.TEXT_MUTED,
         )
         search.pack(side="left")
+        search.bind("<KeyRelease>", lambda e: self._search_var.set(search.get()))
         self._search_var.trace_add("write", lambda *_: self._apply_filter())
 
         ctk.CTkButton(
-            toolbar, text="＋  Add Student",
+            toolbar, text="+  Add Student",
             height=36, corner_radius=8,
             font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
             fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK,
@@ -98,7 +93,7 @@ class StudentsScreen(ctk.CTkFrame):
         if mode == "content":
             self._state_view.set_state("content")
         elif mode == "empty":
-            self._state_view.set_state("empty", title="No Students Found", message="No active student records matched the current class or search filter.", action_text="＋ Add New Student")
+            self._state_view.set_state("empty", title="No Students Found", message="No active student records matched the current class or search filter.", action_text="+ Add New Student")
         elif mode == "loading":
             self._state_view.set_state("loading", title="Fetching Student Registry...", message="Loading student demographics, guardian records, and attendance links from SQLite.")
         elif mode == "error":
@@ -128,12 +123,12 @@ class StudentsScreen(ctk.CTkFrame):
 
         columns = [
             {"key": "id",          "label": "ID",           "width": 60,  "align": "w"},
-            {"key": "name",        "label": "Student Name",  "width": 190, "align": "w"},
-            {"key": "class",       "label": "Class",         "width": 110, "align": "w"},
+            {"key": "name",        "label": "Student Name",  "width": 160, "align": "w"},
+            {"key": "class",       "label": "Class",         "width": 90, "align": "w"},
             {"key": "roll_no",     "label": "Roll #",        "width": 60,  "align": "center"},
             {"key": "gender",      "label": "Gender",        "width": 70,  "align": "center"},
-            {"key": "parent_name", "label": "Parent/Guardian","width": 170, "align": "w"},
-            {"key": "phone",       "label": "Phone",         "width": 130, "align": "w"},
+            {"key": "parent_name", "label": "Parent/Guardian","width": 140, "align": "w"},
+            {"key": "phone",       "label": "Phone",         "width": 115, "align": "w"},
             {"key": "status",      "label": "Status",        "width": 80,  "align": "center"},
         ]
 
@@ -145,6 +140,7 @@ class StudentsScreen(ctk.CTkFrame):
             on_delete=self._delete_student,
             on_view=self._view_student,
             row_color_fn=lambda r: "#F7FAFC" if r.get("status") == "Inactive" else None,
+            show_search=False,
         )
         self._table.pack(fill="both", expand=True, padx=pad, pady=(0, pad))
 
