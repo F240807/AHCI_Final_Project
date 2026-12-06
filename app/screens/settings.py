@@ -1,18 +1,18 @@
 """
 app/screens/settings.py
 System Settings & Accessibility Preferences Screen.
-Configures school metadata, UI density, WCAG contrast mode, and offline sync intervals.
+Role-aware (Admin / Teacher / Parent) exactly as the three Phase 4 Figma settings frames:
+display preferences for everyone, editable school details for Admin, read-only context for others.
 Addresses CS3014 Section 6 (Accessibility NFRs) and Section 12 (Digital Inclusion).
 """
 
-import os
 import customtkinter as ctk
 from app.config import (
-    Colors, Fonts, Spacing, CARD_CORNER, ROLE_ADMIN,
+    Colors, Fonts, Spacing, ROLE_ADMIN, ROLE_TEACHER, ROLE_PARENT,
 )
-from app.components.cards import SectionHeader, AlertCard
+from app.components.cards import SectionHeader
 from app.components.state_view import StateView, StateSwitchDemoBar
-from app.db.database import db, DB_PATH
+from app.db.database import db
 
 
 class SettingsScreen(ctk.CTkFrame):
@@ -29,11 +29,7 @@ class SettingsScreen(ctk.CTkFrame):
     def _build(self):
         pad = Spacing.XL
 
-        # Top Bar
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, Spacing.SM))
-        SectionHeader(top_row, "System & Accessibility Settings", "Configure institution metadata, visual density, and offline synchronization").pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         self._state_view = StateView(
             self,
@@ -59,170 +55,167 @@ class SettingsScreen(ctk.CTkFrame):
         elif mode == "offline":
             self._state_view.set_state("offline", title="Offline Settings Mode", message="Settings will be stored in your local configuration mirror.", action_text="Sync with Network")
 
+    # Role-specific copy taken from the three Figma settings frames.
+    _COPY = {
+        ROLE_ADMIN: (
+            "System & Accessibility Settings",
+            "Manage school details and your personal display preferences.",
+            "Adjust spacing and contrast for your administration workspace.",
+        ),
+        ROLE_TEACHER: (
+            "Teacher Preferences & Accessibility",
+            "Adjust your display and review your school and classroom details.",
+            "Choose comfortable spacing and contrast for classroom work.",
+        ),
+        ROLE_PARENT: (
+            "Parent Preferences & Accessibility",
+            "Adjust your display and review your linked student\u2019s school details.",
+            "Adjust spacing and contrast for reading your child\u2019s updates.",
+        ),
+    }
+
     def _render_settings_form(self, parent):
-        pad = Spacing.XL
+        pad  = Spacing.XL
+        role = self._state.current_role
+        title, subtitle, a11y_sub = self._COPY.get(role, self._COPY[ROLE_ADMIN])
 
-        # ── 1. Accessibility & Visual Density Section ─────────────────────────
-        card1 = ctk.CTkFrame(parent, fg_color=Colors.BG_CARD, corner_radius=10, border_width=1, border_color=Colors.BORDER)
-        card1.pack(fill="x", padx=pad, pady=(0, Spacing.XL))
+        SectionHeader(parent, title, subtitle).pack(fill="x", padx=pad, pady=(Spacing.LG, Spacing.LG))
 
-        c1_head = ctk.CTkFrame(card1, fg_color="transparent")
-        c1_head.pack(fill="x", padx=Spacing.LG, pady=(Spacing.LG, Spacing.SM))
-        ctk.CTkLabel(c1_head, text="♿  Accessibility & Interface Density (WCAG 2.1 AA)", font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING).pack(anchor="w")
-        ctk.CTkLabel(c1_head, text="Adapt the UI for low-vision users, elderly guardians, or touch terminals", font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_MUTED).pack(anchor="w")
+        # ── 1. Accessibility & Display Preferences (all roles) ────────────────
+        card1 = self._card(parent, "♿  Accessibility & Display Preferences", a11y_sub)
+        body1 = card1
 
-        c1_body = ctk.CTkFrame(card1, fg_color="transparent")
-        c1_body.pack(fill="x", padx=Spacing.LG, pady=(0, Spacing.LG))
-
-        # Density Mode Selector
-        d_row = ctk.CTkFrame(c1_body, fg_color="transparent")
-        d_row.pack(fill="x", pady=8)
-        ctk.CTkLabel(d_row, text="Interface Layout Density:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
         self._density_var = ctk.StringVar(value=self._state.ui_density)
+        row = self._row(body1, "Interface Layout Density:")
         ctk.CTkOptionMenu(
-            d_row,
-            values=["Comfortable (Large Touch Targets)", "Compact (High Data Density)"],
-            variable=self._density_var,
-            fg_color=Colors.BG_INPUT,
-            button_color=Colors.PRIMARY,
+            row, values=["Comfortable", "Compact"], variable=self._density_var,
+            fg_color=Colors.BG_INPUT, button_color=Colors.PRIMARY, button_hover_color=Colors.PRIMARY_DARK,
             text_color=Colors.TEXT_PRIMARY,
-            width=260, height=34,
+            width=264, height=30, command=self._on_density_change,
         ).pack(side="right")
 
-        # High Contrast Toggle
-        hc_row = ctk.CTkFrame(c1_body, fg_color="transparent")
-        hc_row.pack(fill="x", pady=8)
-        ctk.CTkLabel(hc_row, text="High Contrast Mode (Enhanced 7:1 Contrast):", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
         self._hc_var = ctk.BooleanVar(value=self._state.high_contrast)
-        ctk.CTkSwitch(
-            hc_row,
-            text="Enabled" if self._state.high_contrast else "Standard WCAG AA (4.5:1)",
-            variable=self._hc_var,
-            progress_color=Colors.PRIMARY,
-            command=self._on_hc_toggle,
+        row = self._row(body1, "High Contrast Mode:")
+        self._hc_switch = ctk.CTkSwitch(
+            row, text=self._hc_label(self._state.high_contrast), variable=self._hc_var,
+            progress_color=Colors.PRIMARY, text_color=Colors.TEXT_SECONDARY,
+            font=(Fonts.FAMILY, Fonts.SIZE_SM), command=self._on_hc_toggle,
+        )
+        self._hc_switch.pack(side="right")
+
+        row = self._row(body1, "Active UI Font Family:")
+        ctk.CTkLabel(row, text=Fonts.FAMILY, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM),
+                     text_color=Colors.PRIMARY).pack(side="right")
+
+        # ── 2. Role-specific school details ───────────────────────────────────
+        if role == ROLE_ADMIN:
+            card2 = self._card(parent, "🏫  Institutional Profile & Academic Session")
+            row = self._row(card2, "Institution Name:")
+            self._name_entry = ctk.CTkEntry(row, width=264, height=30, fg_color=Colors.BG_CARD,
+                                            border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY)
+            self._name_entry.insert(0, self._settings.get("school_name", "Dar-e-Arqam School"))
+            self._name_entry.pack(side="right")
+            self._name_entry.bind("<Return>",   lambda e: self._save_settings())
+            self._name_entry.bind("<FocusOut>", lambda e: self._save_settings(silent_if_unchanged=True))
+
+            self._sess_var = ctk.StringVar(value=self._settings.get("academic_session", "2025-2026"))
+            row = self._row(card2, "Academic Session:")
+            self._menu(row, ["2024-2025", "2025-2026", "2026-2027"], self._sess_var)
+
+            self._term_var = ctk.StringVar(value=self._settings.get("current_term", "First Term (Mid-Term)"))
+            row = self._row(card2, "Active Academic Term:")
+            self._menu(row, ["First Term (Mid-Term)", "Second Term (Pre-Finals)", "Final Examination Session"], self._term_var)
+        else:
+            school  = self._settings.get("school_name", "Dar-e-Arqam School")
+            session = self._settings.get("academic_session", "2025-2026")
+            if role == ROLE_TEACHER:
+                card2 = self._card(parent, "🏫  Teaching Context & Academic Session")
+                user  = self._state.current_user or {}
+                second = ("Homeroom Class:", user.get("class") or "—")
+            else:
+                card2 = self._card(parent, "🏫  Linked Student & School Details")
+                child = self._state.get_linked_child() or {}
+                second = ("Linked Student:", f"{child.get('name', '—')} · {child.get('class', '')}".strip(" ·"))
+            for label, value in [("School:", school), second, ("Academic Session:", session)]:
+                self._readonly(self._row(card2, label), value)
+            ctk.CTkLabel(card2, text="School details are managed by your administrator.",
+                         font=(Fonts.FAMILY, Fonts.SIZE_XS), text_color=Colors.TEXT_MUTED,
+                         anchor="w").pack(anchor="w", pady=(8, 0))
+
+    # ── small layout helpers ─────────────────────────────────────────────────
+    def _card(self, parent, title: str, subtitle: str = "") -> ctk.CTkFrame:
+        card = ctk.CTkFrame(parent, fg_color=Colors.BG_CARD, corner_radius=10,
+                            border_width=1, border_color=Colors.DIVIDER)
+        card.pack(fill="x", padx=Spacing.XL, pady=(0, Spacing.XL))
+        inner = ctk.CTkFrame(card, fg_color="transparent")
+        inner.pack(fill="x", padx=Spacing.LG, pady=Spacing.LG)
+        ctk.CTkLabel(inner, text=title, font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD),
+                     text_color=Colors.TEXT_HEADING, anchor="w").pack(anchor="w")
+        if subtitle:
+            ctk.CTkLabel(inner, text=subtitle, font=(Fonts.FAMILY, Fonts.SIZE_SM),
+                         text_color=Colors.TEXT_MUTED, anchor="w").pack(anchor="w", padx=(26, 0))
+        ctk.CTkFrame(inner, fg_color="transparent", height=8).pack(fill="x")
+        return inner
+
+    def _row(self, parent, label: str) -> ctk.CTkFrame:
+        row = ctk.CTkFrame(parent, fg_color="transparent")
+        row.pack(fill="x", pady=5)
+        ctk.CTkLabel(row, text=label, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
+                     text_color=Colors.TEXT_PRIMARY).pack(side="left")
+        return row
+
+    def _menu(self, row, values, var):
+        ctk.CTkOptionMenu(
+            row, values=values, variable=var,
+            fg_color=Colors.BG_INPUT, button_color=Colors.PRIMARY, button_hover_color=Colors.PRIMARY_DARK,
+            text_color=Colors.TEXT_PRIMARY,
+            width=264, height=30, command=lambda _v: self._save_settings(),
         ).pack(side="right")
 
-        # Font Engine Status
-        f_row = ctk.CTkFrame(c1_body, fg_color="transparent")
-        f_row.pack(fill="x", pady=8)
-        ctk.CTkLabel(f_row, text="Active UI Font Family:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
-        ctk.CTkLabel(f_row, text=f"{Fonts.FAMILY} (Antialiased System Native)", font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.PRIMARY).pack(side="right")
+    def _readonly(self, row, value: str):
+        e = ctk.CTkEntry(row, width=280, height=30, fg_color=Colors.BG_MAIN,
+                         border_color=Colors.BORDER, text_color=Colors.TEXT_SECONDARY)
+        e.insert(0, value)
+        e.configure(state="disabled")
+        e.pack(side="right")
 
-        # ── 2. Institution Metadata Section ───────────────────────────────────
-        card2 = ctk.CTkFrame(parent, fg_color=Colors.BG_CARD, corner_radius=10, border_width=1, border_color=Colors.BORDER)
-        card2.pack(fill="x", padx=pad, pady=(0, Spacing.XL))
+    @staticmethod
+    def _hc_label(on: bool) -> str:
+        return "On · High contrast" if on else "Off · Standard contrast"
 
-        c2_head = ctk.CTkFrame(card2, fg_color="transparent")
-        c2_head.pack(fill="x", padx=Spacing.LG, pady=(Spacing.LG, Spacing.SM))
-        ctk.CTkLabel(c2_head, text="🏫  Institutional Profile & Academic Session", font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING).pack(anchor="w")
-
-        c2_body = ctk.CTkFrame(card2, fg_color="transparent")
-        c2_body.pack(fill="x", padx=Spacing.LG, pady=(0, Spacing.LG))
-
-        # School Name
-        s_row = ctk.CTkFrame(c2_body, fg_color="transparent")
-        s_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(s_row, text="Institution Name:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
-        self._name_entry = ctk.CTkEntry(s_row, width=320, height=34, fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY)
-        self._name_entry.insert(0, self._settings.get("school_name", "Dar-e-Arqam School"))
-        self._name_entry.pack(side="right")
-
-        # Academic Session
-        sess_row = ctk.CTkFrame(c2_body, fg_color="transparent")
-        sess_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(sess_row, text="Academic Session:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
-        self._sess_var = ctk.StringVar(value=self._settings.get("academic_session", "2025-2026"))
-        ctk.CTkOptionMenu(sess_row, values=["2024-2025", "2025-2026", "2026-2027"], variable=self._sess_var, fg_color=Colors.BG_INPUT, button_color=Colors.PRIMARY, text_color=Colors.TEXT_PRIMARY, width=320, height=34).pack(side="right")
-
-        # Current Term
-        term_row = ctk.CTkFrame(c2_body, fg_color="transparent")
-        term_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(term_row, text="Active Academic Term:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
-        self._term_var = ctk.StringVar(value=self._settings.get("current_term", "First Term (Mid-Term)"))
-        ctk.CTkOptionMenu(term_row, values=["First Term (Mid-Term)", "Second Term (Pre-Finals)", "Final Examination Session"], variable=self._term_var, fg_color=Colors.BG_INPUT, button_color=Colors.PRIMARY, text_color=Colors.TEXT_PRIMARY, width=320, height=34).pack(side="right")
-
-        # ── 3. Digital Inclusion & Offline Resilience ─────────────────────────
-        card3 = ctk.CTkFrame(parent, fg_color=Colors.BG_CARD, corner_radius=10, border_width=1, border_color=Colors.BORDER)
-        card3.pack(fill="x", padx=pad, pady=(0, Spacing.XL))
-
-        c3_head = ctk.CTkFrame(card3, fg_color="transparent")
-        c3_head.pack(fill="x", padx=Spacing.LG, pady=(Spacing.LG, Spacing.SM))
-        ctk.CTkLabel(c3_head, text="☁⃠  Digital Inclusion & Offline Synchronization", font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING).pack(anchor="w")
-        ctk.CTkLabel(c3_head, text="Guarantees operation in environments with erratic power and zero cloud bandwidth", font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_MUTED).pack(anchor="w")
-
-        c3_body = ctk.CTkFrame(card3, fg_color="transparent")
-        c3_body.pack(fill="x", padx=Spacing.LG, pady=(0, Spacing.LG))
-
-        # DB File status
-        db_size_kb = round(os.path.getsize(DB_PATH) / 1024, 1) if os.path.exists(DB_PATH) else 0.0
-        db_row = ctk.CTkFrame(c3_body, fg_color="transparent")
-        db_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(db_row, text="Local Storage Engine:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
-        ctk.CTkLabel(db_row, text=f"SQLite 3 ({db_size_kb} KB · {len(self._state.students)} Students, {len(self._state.attendance)} Attendance Records)", font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.SUCCESS).pack(side="right")
-
-        # Sync Interval
-        sync_row = ctk.CTkFrame(c3_body, fg_color="transparent")
-        sync_row.pack(fill="x", pady=6)
-        ctk.CTkLabel(sync_row, text="Background Sync Frequency:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY).pack(side="left")
-        self._sync_var = ctk.StringVar(value=self._settings.get("offline_sync_interval", "15 mins"))
-        ctk.CTkOptionMenu(sync_row, values=["5 mins", "15 mins", "30 mins", "Manual Trigger Only"], variable=self._sync_var, fg_color=Colors.BG_INPUT, button_color=Colors.PRIMARY, text_color=Colors.TEXT_PRIMARY, width=220, height=34).pack(side="right")
-
-        # ── 4. Save Changes Bar ───────────────────────────────────────────────
-        action_bar = ctk.CTkFrame(parent, fg_color="transparent")
-        action_bar.pack(fill="x", padx=pad, pady=(0, pad))
-
-        ctk.CTkButton(
-            action_bar,
-            text="⟳  Reset Sample Data",
-            height=40,
-            corner_radius=8,
-            fg_color=Colors.BG_INPUT,
-            text_color=Colors.DANGER,
-            border_width=1,
-            border_color=Colors.BORDER,
-            hover_color=Colors.DANGER_BG,
-            command=self._reset_sample_data,
-        ).pack(side="left")
-
-        ctk.CTkButton(
-            action_bar,
-            text="💾  Save Settings & Apply Changes",
-            height=40,
-            corner_radius=8,
-            font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-            fg_color=Colors.PRIMARY,
-            text_color=Colors.TEXT_WHITE,
-            hover_color=Colors.PRIMARY_DARK,
-            command=self._save_settings,
-        ).pack(side="right")
+    # ── actions (changes apply immediately – no separate Save button in Figma) ──
+    def _on_density_change(self, value: str):
+        self._state.ui_density = value
+        self._state.settings["ui_density"] = value
+        db.set_setting("ui_density", value)
+        self._toast(f"Layout density set to {value}.", "info")
 
     def _on_hc_toggle(self):
         is_on = self._hc_var.get()
         self._state.high_contrast = is_on
         db.set_setting("high_contrast", str(is_on))
-        self._toast(f"High Contrast Mode {'Enabled' if is_on else 'Disabled'}.", "info")
+        self._hc_switch.configure(text=self._hc_label(is_on))
+        self._toast(f"High contrast mode {'on' if is_on else 'off'}.", "info")
 
-    def _save_settings(self):
-        name = self._name_entry.get().strip() or "Dar-e-Arqam School"
-        sess = self._sess_var.get()
-        term = self._term_var.get()
-        density = "Comfortable" if "Comfortable" in self._density_var.get() else "Compact"
-        sync_int = self._sync_var.get()
-
-        db.set_setting("school_name", name)
-        db.set_setting("academic_session", sess)
-        db.set_setting("current_term", term)
-        db.set_setting("ui_density", density)
-        db.set_setting("offline_sync_interval", sync_int)
-
-        self._state.ui_density = density
-        self._state.settings["school_name"] = name
-        self._state.settings["academic_session"] = sess
-        self._state.settings["current_term"] = term
-        self._state.settings["ui_density"] = density
-        self._state.settings["offline_sync_interval"] = sync_int
-
-        self._toast("Settings successfully saved to local SQLite database!", "success")
+    def _save_settings(self, silent_if_unchanged: bool = False):
+        """Admin only: persist institution name, session and term."""
+        name = self._name_entry.get().strip()
+        if not name:
+            self._toast("Institution name can\u2019t be empty. Enter the school\u2019s full name.", "error")
+            self._name_entry.delete(0, "end")
+            self._name_entry.insert(0, self._state.settings.get("school_name", "Dar-e-Arqam School"))
+            return
+        new = {
+            "school_name": name,
+            "academic_session": self._sess_var.get(),
+            "current_term": self._term_var.get(),
+        }
+        if silent_if_unchanged and all(self._state.settings.get(k) == v for k, v in new.items()):
+            return
+        for k, v in new.items():
+            db.set_setting(k, v)
+            self._state.settings[k] = v
+        self._toast("School details saved.", "success")
 
     def _reset_sample_data(self):
         self._state.reload_from_db()

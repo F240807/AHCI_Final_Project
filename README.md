@@ -83,8 +83,8 @@ EduTrack adheres to standard OS filesystem conventions using `platformdirs`. The
 
 ```bash
 # Clone repository
-git clone https://github.com/ahmetdev0822-alt/AHCI-Project.git
-cd AHCI-Project
+git clone https://github.com/F240807/AHCI_Final_Project.git
+cd AHCI_Final_Project
 
 # Create and activate virtual environment
 python3 -m venv .venv
@@ -146,10 +146,9 @@ DEMO_MODE = True  # Set to False for production deployment
 ```
 
 - **When `DEMO_MODE = True` (Default)**:
-  - 1-Click Instant Demo Portals are displayed on the login screen for quick evaluation.
+  - Selecting a role on the Sign In screen pre-fills that role's demo username and password.
   - Pre-filled sample accounts are loaded from `app/data/demo_fixtures.py`.
 - **When `DEMO_MODE = False` (Production)**:
-  - 1-Click demo buttons are removed.
   - Form fields remain blank.
   - User authentication strictly verifies credentials against the local SQLite `users` table.
 
@@ -157,6 +156,45 @@ DEMO_MODE = True  # Set to False for production deployment
 - **Administrator**: Username: `admin` | Password: `admin123`
 - **Teacher**: Username: `teacher` | Password: `teacher123`
 - **Parent**: Username: `parent` | Password: `parent123`
+
+---
+
+## Phase 4 — Figma Alignment
+
+The app follows the Phase 4 hi-fi Figma file (`Hi-Fi` page: Login + Admin / Teacher / Parent frames).
+See [docs/FIGMA_VS_APP.md](docs/FIGMA_VS_APP.md) for the screen-by-screen comparison and every
+remaining difference with its reason.
+
+### Navigation per role (matches the Figma sidebars)
+
+| Role | Sidebar items |
+| :--- | :--- |
+| Administrator | Dashboard · Students · Teachers · Classes · Marks & Performance · System Settings · My Profile |
+| Teacher | Dashboard · Mark Attendance · Enter Marks · My Timetable · My Profile · System Settings |
+| Parent | Child Overview · Attendance Record · Marks & Gradebook · Class Timetable · Guardian Profile · System Settings |
+
+### Showing empty, loading, error and offline states (demo / viva)
+
+Every module screen supports the Section 5 states. They are not part of the Figma layout, so they are
+switched from the keyboard instead of an on-screen bar:
+
+| Shortcut | State |
+| :--- | :--- |
+| `Ctrl+1` | Normal content |
+| `Ctrl+2` | Empty state |
+| `Ctrl+3` | Loading state |
+| `Ctrl+4` | Error state (with *Try Again*) |
+| `Ctrl+5` | Offline state |
+
+Real validation errors also appear on their own, e.g. a wrong password on Sign In, or out-of-range marks on Enter Marks.
+
+### Who built what
+
+| Member (Roll No.) | Contribution |
+| :--- | :--- |
+| _Name (XXXX)_ | _e.g. Figma design system & Admin screens_ |
+| _Name (XXXX)_ | _e.g. Teacher flows (attendance, marks) in app_ |
+| _Name (XXXX)_ | _e.g. Parent portal, SQLite back end, README & demo video_ |
 
 ---
 

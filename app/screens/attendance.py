@@ -65,11 +65,7 @@ class AttendanceScreen(ctk.CTkFrame):
         pad  = Spacing.XL
         role = self._state.current_role
 
-        # Top Bar
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, 0))
-        SectionHeader(top_row, "Attendance Registry", "Real-time presence tracking and bulk class operations").pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         # Read-Only Banner for Admin
         if not self._editable and role == ROLE_ADMIN:
@@ -77,46 +73,17 @@ class AttendanceScreen(ctk.CTkFrame):
             banner.pack(fill="x", padx=pad, pady=(Spacing.SM, 0))
             ctk.CTkLabel(banner, text="🔒  Administrator View  –  Audit and print attendance records across all school sections.", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.INFO).pack(padx=16, pady=6)
 
-        # Toolbar
-        toolbar = ctk.CTkFrame(self, fg_color="transparent")
-        toolbar.pack(fill="x", padx=pad, pady=(Spacing.SM, Spacing.SM))
-
-        if self._editable:
-            ctk.CTkButton(
-                toolbar, text="✓  All Present",
-                height=34, corner_radius=8, width=120,
-                font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-                fg_color=Colors.SUCCESS_BG, text_color=Colors.SUCCESS,
-                hover_color=Colors.SUCCESS,
-                command=lambda: self._bulk_set("Present"),
-            ).pack(side="right", padx=(6, 0))
-
-            ctk.CTkButton(
-                toolbar, text="✕  All Absent",
-                height=34, corner_radius=8, width=120,
-                font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-                fg_color=Colors.DANGER_BG, text_color=Colors.DANGER,
-                hover_color=Colors.DANGER,
-                command=lambda: self._bulk_set("Absent"),
-            ).pack(side="right", padx=(6, 0))
-
-        # Search box
-        search_entry = ctk.CTkEntry(
-            toolbar,
-            textvariable=self._search_var,
-            placeholder_text="🔍  Filter student name...",
-            height=34, width=220, corner_radius=8,
-            font=(Fonts.FAMILY, Fonts.SIZE_SM),
-            fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY,
-        )
-        search_entry.pack(side="left")
-        self._search_var.trace_add("write", lambda *_: self._filter_rows())
-
         # ── Selector Bar ──────────────────────────────────────────────────────
-        sel_bar = ctk.CTkFrame(self, fg_color=Colors.BG_CARD, corner_radius=10, border_width=1, border_color=Colors.BORDER)
-        sel_bar.pack(fill="x", padx=pad, pady=(0, Spacing.MD))
-        sel_inner = ctk.CTkFrame(sel_bar, fg_color="transparent")
-        sel_inner.pack(fill="x", padx=Spacing.LG, pady=Spacing.MD)
+        # Figma: teacher/admin controls sit in one transparent row; the parent sees a light-blue banner.
+        if role == ROLE_PARENT:
+            sel_bar = ctk.CTkFrame(self, fg_color=Colors.INFO_BG, corner_radius=8, border_width=1, border_color="#BBDEFB")
+            sel_bar.pack(fill="x", padx=pad, pady=(Spacing.LG, Spacing.LG))
+            sel_inner = ctk.CTkFrame(sel_bar, fg_color="transparent")
+            sel_inner.pack(fill="x", padx=Spacing.LG, pady=Spacing.MD)
+        else:
+            sel_bar = ctk.CTkFrame(self, fg_color="transparent")
+            sel_bar.pack(fill="x", padx=pad, pady=(Spacing.XXL, Spacing.MD))
+            sel_inner = sel_bar
 
         if role == ROLE_PARENT:
             child = self._state.get_linked_child()
@@ -156,6 +123,22 @@ class AttendanceScreen(ctk.CTkFrame):
                 text_color=Colors.TEXT_WHITE,
                 command=self._save_attendance,
             ).pack(side="right")
+            ctk.CTkButton(
+                sel_inner, text="✓  All Present",
+                height=34, corner_radius=6, width=112,
+                font=(Fonts.FAMILY, Fonts.SIZE_SM),
+                fg_color=Colors.SUCCESS_BG, text_color=Colors.SUCCESS,
+                border_width=1, border_color="#A5D6A7", hover_color="#C8E6C9",
+                command=lambda: self._bulk_set("Present"),
+            ).pack(side="right", padx=(0, 48))
+            ctk.CTkButton(
+                sel_inner, text="✕  All Absent",
+                height=34, corner_radius=6, width=110,
+                font=(Fonts.FAMILY, Fonts.SIZE_SM),
+                fg_color=Colors.DANGER_BG, text_color=Colors.DANGER,
+                border_width=1, border_color="#EF9A9A", hover_color="#FFCDD2",
+                command=lambda: self._bulk_set("Absent"),
+            ).pack(side="right", padx=(0, 48))
         elif role == ROLE_ADMIN:
             ctk.CTkButton(
                 sel_inner, text="🖨  Print Sheet", height=34, width=120, corner_radius=8,

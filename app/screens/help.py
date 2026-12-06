@@ -56,10 +56,7 @@ class HelpScreen(ctk.CTkFrame):
     def _build(self):
         pad = Spacing.XL
 
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, Spacing.SM))
-        SectionHeader(top_row, "Helpdesk & User Guidance", "Interactive documentation, accessibility cheat sheets, and technical support").pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         self._state_view = StateView(
             self,

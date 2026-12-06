@@ -28,10 +28,7 @@ class ParentDashboardScreen(ctk.CTkFrame):
     def _build(self):
         pad = Spacing.XL
 
-        # Top HCI Demo State Switcher
-        demo_bar_wrap = ctk.CTkFrame(self, fg_color="transparent")
-        demo_bar_wrap.pack(fill="x", padx=pad, pady=(pad, 0))
-        StateSwitchDemoBar(demo_bar_wrap, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing
 
         self._state_view = StateView(
             self,

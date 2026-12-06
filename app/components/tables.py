@@ -33,6 +33,7 @@ class DataTable(ctk.CTkFrame):
         on_view=None,
         row_color_fn=None,
         show_actions: bool = True,
+        show_search:  bool = True,
         **kwargs
     ):
         super().__init__(parent, fg_color="transparent", **kwargs)
@@ -44,6 +45,7 @@ class DataTable(ctk.CTkFrame):
         self._on_view     = on_view
         self._color_fn    = row_color_fn
         self._show_actions= show_actions
+        self._show_search = show_search
         self._sort_key    = None
         self._sort_asc    = True
 
@@ -51,8 +53,11 @@ class DataTable(ctk.CTkFrame):
 
     def _build(self):
         # ── Search bar ──────────────────────────────────────────────────────
+        # Screens with their own toolbar search (Students, Teachers) hide this one,
+        # so the table matches the Figma layout without a duplicate search field.
         search_row = ctk.CTkFrame(self, fg_color="transparent")
-        search_row.pack(fill="x", pady=(0, Spacing.SM))
+        if self._show_search:
+            search_row.pack(fill="x", pady=(0, Spacing.SM))
 
         self._search_var = ctk.StringVar()
         self._search_var.trace_add("write", self._on_search)

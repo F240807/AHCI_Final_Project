@@ -41,11 +41,7 @@ class ReportsScreen(ctk.CTkFrame):
         pad = Spacing.XL
         role = self._state.current_role
 
-        # Top Bar
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, 0))
-        SectionHeader(top_row, "Reports & Analytics Engine", "Dynamic multi-faceted aggregation, live trends, and document exports").pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         # Two-column layout
         body = ctk.CTkFrame(self, fg_color="transparent")

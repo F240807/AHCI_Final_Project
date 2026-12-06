@@ -8,7 +8,7 @@ This traceability matrix maps Functional Requirements (FRs), Non-Functional Requ
 
 | # | Screen ID | Screen Title | Primary User Roles | Core HCI Interactions & Features | Supported UI States |
 |---|---|---|---|---|---|
-| 1 | `login` | **Authentication & Role Portal** | Admin, Teacher, Parent | 1-Click Instant Demo Login buttons, show/hide password, explicit error validation | `Content`, `Error`, `Offline` |
+| 1 | `login` | **Authentication & Role Portal** | Admin, Teacher, Parent | Role selector (pre-fills demo credentials), show/hide password, plain-language error validation | `Content`, `Error`, `Offline` |
 | 2 | `dashboard` | **Institutional Dashboard** | Admin, Teacher | Interactive KPI cards with one-click drill-downs into filtered tables, quick action shortcuts, live attendance gauge | `Content`, `Empty`, `Loading`, `Error`, `Offline` |
 | 3 | `parent_dashboard` | **Parent & Guardian Portal** | Parent | Real-time child attendance gauge, subject progress bars, teacher remarks note, modal leave request application, teacher messaging dialog | `Content`, `Empty`, `Loading`, `Error`, `Offline` |
 | 4 | `students` | **Student Management Registry** | Admin | Dynamic class dropdown filter, instant fuzzy search, add/edit modal form, student detail modal, delete with safety confirmation dialog | `Content`, `Empty`, `Loading`, `Error`, `Offline` |
@@ -42,7 +42,7 @@ This traceability matrix maps Functional Requirements (FRs), Non-Functional Requ
 | **FR-11** | Interactive weekly timetable with conflict detection | Admin, Teacher, Parent | `timetable` | `TimetableScreen._open_slot_editor()`, `_run_conflict_check()` |
 | **FR-12** | Faceted performance reports & multi-format export | Admin, Teacher | `reports` | `ReportsScreen._render_active_report()`, CSV/PDF dispatch |
 | **FR-13** | First-run interactive walkthrough & feature guidance | All Roles | `onboarding` | `OnboardingScreen`, step carousel & direct launchers |
-| **FR-14** | Accessibility density toggle & high contrast mode | All Roles | `settings`, `topbar` | `SettingsScreen`, `TopBar._toggle_density()` |
+| **FR-14** | Accessibility density toggle & high contrast mode | All Roles | `settings` | `SettingsScreen._on_density_change()`, `_on_hc_toggle()` |
 | **FR-15** | User account management & session activity audit | All Roles | `profile` | `ProfileScreen`, `db.log_activity()` |
 | **FR-16** | Searchable helpdesk knowledge base & support tickets | All Roles | `help` | `HelpScreen`, `db.create_support_ticket()` |
 | **FR-17** | Offline-first local SQLite persistence & caching | All Roles | All Screens | `app/db/database.py`, `AppState.reload_from_db()` |
@@ -54,7 +54,7 @@ This traceability matrix maps Functional Requirements (FRs), Non-Functional Requ
 | NFR Category | Target Metric | Code Implementation | Verification Screen |
 |---|---|---|---|
 | **Color Contrast (WCAG 2.1 AA)** | &ge; 4.5:1 for normal text, &ge; 3.0:1 for large UI | `app/config.py` uses `#0F172A` on `#FFFFFF` (15.8:1), `#C9DCF2` on `#1E3A5F` (6.2:1) | All Screens |
-| **Layout Density Modes** | 44px min touch target ("Comfortable") vs 34px ("Compact") | `app/components/topbar.py` + `app/screens/settings.py` | `settings`, `topbar` |
+| **Layout Density Modes** | 44px min touch target ("Comfortable") vs 34px ("Compact") | `app/screens/settings.py` | `settings` |
 | **Keyboard Navigation** | 100% focusable buttons, `<Tab>`, `<Enter>`, `<Esc>` | CustomTkinter event bindings and tab traverse orders | `help`, `students`, `marks` |
 | **Error Feedback** | Dual-channel feedback (Icon + Explanatory Text, non-color-only) | Modal validation banners, `StateView(error)` | `marks`, `profile`, `login` |
 | **Data Resilience** | Zero data loss during network or power disruption | SQLite 3 write-through transactions (`data/edutrack.db`) | `app/db/database.py` |

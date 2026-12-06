@@ -51,11 +51,7 @@ class MarksScreen(ctk.CTkFrame):
         pad  = Spacing.XL
         role = self._state.current_role
 
-        # Top Bar
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, 0))
-        SectionHeader(top_row, "Performance & Marks Registry", "Examination scores, grading curves, and term report cards").pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         # Read-Only Banner (Admin)
         if not self._editable and role == ROLE_ADMIN:

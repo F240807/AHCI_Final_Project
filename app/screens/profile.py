@@ -29,10 +29,7 @@ class ProfileScreen(ctk.CTkFrame):
     def _build(self):
         pad = Spacing.XL
 
-        top_row = ctk.CTkFrame(self, fg_color="transparent")
-        top_row.pack(fill="x", padx=pad, pady=(pad, Spacing.SM))
-        SectionHeader(top_row, "My Account & Profile", "Manage your personal credentials, contact info, and activity log").pack(side="left", fill="y")
-        StateSwitchDemoBar(top_row, on_switch_fn=self._on_state_switch).pack(side="right")
+        ctk.CTkFrame(self, fg_color="transparent", height=Spacing.SM).pack(fill="x")  # top spacing (Figma: title lives in the top bar)
 
         self._state_view = StateView(
             self,
@@ -64,15 +61,15 @@ class ProfileScreen(ctk.CTkFrame):
         role = self._state.current_role
 
         # ── 1. User Hero Card ─────────────────────────────────────────────────
-        hero = ctk.CTkFrame(parent, fg_color=Colors.SECONDARY, corner_radius=12, height=110)
-        hero.pack(fill="x", padx=pad, pady=(0, Spacing.XL))
+        hero = ctk.CTkFrame(parent, fg_color=Colors.SECONDARY, corner_radius=12, height=96)
+        hero.pack(fill="x", padx=pad, pady=(Spacing.SM, Spacing.LG))
         hero.pack_propagate(False)
 
         hi = ctk.CTkFrame(hero, fg_color="transparent")
         hi.place(relx=0.02, rely=0.5, anchor="w")
 
         # Avatar circle
-        av_bg = Colors.PARENT_ACCENT if role == ROLE_PARENT else (Colors.ACCENT if role == ROLE_TEACHER else Colors.PRIMARY)
+        av_bg = Colors.PARENT_ACCENT if role == ROLE_PARENT else "#1976D2"  # Figma: blue avatar (purple for parent)
         av = ctk.CTkFrame(hi, width=54, height=54, fg_color=av_bg, corner_radius=27)
         av.pack(side="left", padx=(0, 14))
         av.pack_propagate(False)
@@ -90,7 +87,7 @@ class ProfileScreen(ctk.CTkFrame):
         rb = ctk.CTkFrame(hero, fg_color="transparent")
         rb.place(relx=0.98, rely=0.5, anchor="e")
         StatusBadge(rb, "Active").pack(side="right", padx=(8, 0))
-        ctk.CTkLabel(rb, text=f"Role: {role}", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color="#90CAF9").pack(side="right")
+        ctk.CTkLabel(rb, text=f"Role: {role}", font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color="#E3F2FD").pack(side="right")
 
         # ── 2. Two Columns: Details Form & Password Change ────────────────────
         cols = ctk.CTkFrame(parent, fg_color="transparent")
@@ -166,30 +163,6 @@ class ProfileScreen(ctk.CTkFrame):
             fg_color=Colors.PRIMARY, text_color=Colors.TEXT_WHITE,
             command=self._update_password,
         ).pack(anchor="e")
-
-        # ── 3. Recent Activity & Audit Trail Card ─────────────────────────────
-        card3 = ctk.CTkFrame(parent, fg_color=Colors.BG_CARD, corner_radius=10, border_width=1, border_color=Colors.BORDER)
-        card3.pack(fill="x", padx=pad, pady=(0, pad))
-
-        c3_head = ctk.CTkFrame(card3, fg_color="transparent")
-        c3_head.pack(fill="x", padx=Spacing.LG, pady=(Spacing.LG, Spacing.SM))
-        ctk.CTkLabel(c3_head, text="📜  Recent Account Audit Trail", font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING).pack(anchor="w")
-
-        c3_body = ctk.CTkFrame(card3, fg_color="transparent")
-        c3_body.pack(fill="x", padx=Spacing.LG, pady=(0, Spacing.LG))
-
-        sample_logs = [
-            (datetime.now().strftime("%Y-%m-%d %H:%M"), "Session Login", "Authenticated successfully via desktop terminal"),
-            ("2026-09-24 19:40", "View Report", "Accessed Class 8-A attendance summary"),
-            ("2026-09-24 18:25", "Password Verified", "Security check passed"),
-        ]
-
-        for ts, act, det in sample_logs:
-            row = ctk.CTkFrame(c3_body, fg_color=Colors.BG_INPUT, corner_radius=6, border_width=1, border_color=Colors.BORDER)
-            row.pack(fill="x", pady=3)
-            ctk.CTkLabel(row, text=ts, font=(Fonts.FAMILY_MONO, Fonts.SIZE_XS), text_color=Colors.TEXT_MUTED).pack(side="left", padx=10, pady=6)
-            ctk.CTkLabel(row, text=f"[{act}]", font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY).pack(side="left", padx=(0, 8))
-            ctk.CTkLabel(row, text=det, font=(Fonts.FAMILY, Fonts.SIZE_XS), text_color=Colors.TEXT_PRIMARY).pack(side="left")
 
     def _save_profile_info(self):
         new_name = self._name_entry.get().strip()

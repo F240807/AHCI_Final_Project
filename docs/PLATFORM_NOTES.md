@@ -38,4 +38,4 @@
 | **Hardware Requirements** | Runs smoothly on entry-level Dual-Core x86_64 machines with 2 GB RAM. |
 | **Operating System** | Cross-platform compatibility across Linux, Windows 10/11, and macOS. |
 | **Installation Footprint** | Standalone lightweight Python bundle with embedded SQLite database (`< 40 MB` total footprint). |
-| **Staff Training Time** | Minimized via intuitive visual layouts, 1-click role demo buttons, and interactive Onboarding Tour. |
+| **Staff Training Time** | Minimized via intuitive visual layouts, role-based credential pre-fill, and interactive Onboarding Tour. |

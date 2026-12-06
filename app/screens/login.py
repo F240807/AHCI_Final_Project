@@ -1,7 +1,8 @@
 """
 app/screens/login.py
 Premium Blue & White Login Screen – EduTrack / Dar-e-Arqam School.
-Supports Administrator, Teacher, and Parent roles with optional 1-click quick-login demo mode.
+Matches the Phase 4 Figma login: brand panel + "Sign In" card with role selector.
+In DEMO_MODE, choosing a role pre-fills that role's demo credentials.
 """
 
 import customtkinter as ctk
@@ -32,17 +33,13 @@ class LoginScreen(ctk.CTkFrame):
         left = ctk.CTkFrame(self, fg_color=Colors.PRIMARY, corner_radius=0)
         left.grid(row=0, column=0, sticky="nsew")
 
-        # Decorative gradient overlay bar at top
-        top_bar = ctk.CTkFrame(left, fg_color=Colors.PRIMARY_DARK, corner_radius=0, height=6)
-        top_bar.pack(fill="x")
-
         brand_inner = ctk.CTkFrame(left, fg_color="transparent")
         brand_inner.place(relx=0.5, rely=0.44, anchor="center")
 
-        # Icon
-        icon_bg = ctk.CTkFrame(brand_inner, width=90, height=90,
-                                fg_color="#0D47A1", corner_radius=45)
-        icon_bg.pack(pady=(0, 16))
+        # Logo (Figma: dark-blue circle with graduation cap)
+        icon_bg = ctk.CTkFrame(brand_inner, width=96, height=96,
+                                fg_color="#0D47A1", corner_radius=48)
+        icon_bg.pack(pady=(0, 18))
         icon_bg.pack_propagate(False)
         ctk.CTkLabel(icon_bg, text="🎓",
                      font=(Fonts.FAMILY, 44),
@@ -56,53 +53,9 @@ class LoginScreen(ctk.CTkFrame):
 
         ctk.CTkLabel(
             brand_inner, text="School Management System",
-            font=(Fonts.FAMILY, Fonts.SIZE_XL),
-            text_color="#90CAF9",
-        ).pack(pady=(2, 0))
-
-        # Divider
-        ctk.CTkFrame(
-            brand_inner, height=2, width=220,
-            fg_color="#42A5F5", corner_radius=1,
-        ).pack(pady=18)
-
-        ctk.CTkLabel(
-            brand_inner, text=SCHOOL_NAME,
-            font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD),
-            text_color="#BBDEFB",
-        ).pack()
-
-        ctk.CTkLabel(
-            brand_inner, text="Excellence  ·  Discipline  ·  Character",
-            font=(Fonts.FAMILY, Fonts.SIZE_SM),
-            text_color="#90CAF9",
+            font=(Fonts.FAMILY, Fonts.SIZE_2XL),
+            text_color="#E3F2FD",
         ).pack(pady=(4, 0))
-
-        # Feature bullets
-        bullets_frame = ctk.CTkFrame(brand_inner, fg_color="transparent")
-        bullets_frame.pack(pady=(20, 0))
-        for bullet in [
-            "Role-Based Portals (Admin, Teacher, Parent)",
-            "Bulk Attendance with Instant Undo Action",
-            "Interactive Weekly Timetable & Conflicts",
-            "Local SQLite Persistence & Offline-First Mode",
-        ]:
-            row = ctk.CTkFrame(bullets_frame, fg_color="transparent")
-            row.pack(anchor="w", pady=2)
-            ctk.CTkLabel(row, text="✓",
-                         font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-                         text_color="#42A5F5").pack(side="left", padx=(0, 8))
-            ctk.CTkLabel(row, text=bullet,
-                         font=(Fonts.FAMILY, Fonts.SIZE_SM),
-                         text_color="#BBDEFB").pack(side="left")
-
-        # Bottom tagline
-        ctk.CTkLabel(
-            left,
-            text="Powered by EduTrack v2.2 (Standalone Edition)  ·  © 2026 Dar-e-Arqam School",
-            font=(Fonts.FAMILY, Fonts.SIZE_XS),
-            text_color="#64B5F6",
-        ).place(relx=0.5, rely=0.96, anchor="center")
 
         # ── Right panel – form ────────────────────────────────────────────────
         right = ctk.CTkFrame(self, fg_color="#F4F7FA", corner_radius=0)
@@ -111,39 +64,26 @@ class LoginScreen(ctk.CTkFrame):
         card = ctk.CTkFrame(
             right,
             fg_color=Colors.BG_CARD,
-            corner_radius=16,
+            corner_radius=12,
             border_width=1,
-            border_color=Colors.BORDER,
+            border_color=Colors.DIVIDER,
         )
         card.place(relx=0.5, rely=0.5, anchor="center", relwidth=0.76)
 
         # Card inner
         inner = ctk.CTkFrame(card, fg_color="transparent")
-        inner.pack(fill="both", expand=True, padx=36, pady=28)
+        inner.pack(fill="both", expand=True, padx=40, pady=(40, 40))
 
-        # Blue top accent
-        ctk.CTkFrame(card, height=4, fg_color=Colors.PRIMARY,
-                     corner_radius=0).place(relx=0, rely=0, anchor="nw", relwidth=1.0)
-
-        # Welcome text
+        # Title (Figma: centred "Sign In")
         ctk.CTkLabel(
-            inner, text="Welcome Back 👋",
-            font=(Fonts.FAMILY, Fonts.SIZE_3XL, Fonts.WEIGHT_BOLD),
-            text_color=Colors.TEXT_HEADING,
-            anchor="w",
-        ).pack(anchor="w")
-
-        subtitle_text = "Sign in or use 1-click demo access below" if DEMO_MODE else "Sign in with your institutional credentials"
-        ctk.CTkLabel(
-            inner, text=subtitle_text,
-            font=(Fonts.FAMILY, Fonts.SIZE_SM),
-            text_color=Colors.TEXT_MUTED,
-            anchor="w",
-        ).pack(anchor="w", pady=(2, 14))
+            inner, text="Sign In",
+            font=(Fonts.FAMILY, Fonts.SIZE_4XL, Fonts.WEIGHT_BOLD),
+            text_color=Colors.TEXT_PRIMARY,
+        ).pack(pady=(0, 40))
 
         # Role selector
         self._make_label(inner, "Select Role")
-        role_frame = ctk.CTkFrame(inner, fg_color=Colors.BG_INPUT,
+        role_frame = ctk.CTkFrame(inner, fg_color=Colors.BG_CARD,
                                    corner_radius=8, border_width=1,
                                    border_color=Colors.BORDER)
         role_frame.pack(fill="x", pady=(2, 12))
@@ -194,57 +134,14 @@ class LoginScreen(ctk.CTkFrame):
 
         # Login button
         ctk.CTkButton(
-            inner, text="Sign In  →",
+            inner, text="Sign In",
             height=42, corner_radius=8,
             font=(Fonts.FAMILY, Fonts.SIZE_MD, Fonts.WEIGHT_BOLD),
             fg_color=Colors.PRIMARY,
             hover_color=Colors.PRIMARY_DARK,
             text_color=Colors.TEXT_WHITE,
             command=self._attempt_login,
-        ).pack(fill="x", pady=(8, 12))
-
-        # ── Quick 1-Click Demo Buttons (Only if DEMO_MODE enabled) ────────────
-        if DEMO_MODE:
-            demo_title = ctk.CTkLabel(
-                inner, text="⚡  1-Click Instant Demo Portals:",
-                font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
-                text_color=Colors.TEXT_SECONDARY,
-                anchor="w",
-            )
-            demo_title.pack(anchor="w", pady=(4, 6))
-
-            btn_row = ctk.CTkFrame(inner, fg_color="transparent")
-            btn_row.pack(fill="x")
-
-            # Admin Demo
-            ctk.CTkButton(
-                btn_row, text="🛡 Admin Portal",
-                height=32, corner_radius=6,
-                font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
-                fg_color=Colors.PRIMARY_LIGHT, text_color=Colors.PRIMARY,
-                hover_color=Colors.PRIMARY,
-                command=lambda: self._quick_login(ROLE_ADMIN),
-            ).pack(side="left", fill="x", expand=True, padx=(0, 4))
-
-            # Teacher Demo
-            ctk.CTkButton(
-                btn_row, text="📚 Teacher Portal",
-                height=32, corner_radius=6,
-                font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
-                fg_color="#E0F2F1", text_color=Colors.ACCENT,
-                hover_color=Colors.ACCENT,
-                command=lambda: self._quick_login(ROLE_TEACHER),
-            ).pack(side="left", fill="x", expand=True, padx=4)
-
-            # Parent Demo
-            ctk.CTkButton(
-                btn_row, text="👨‍👩‍👧 Parent Portal",
-                height=32, corner_radius=6,
-                font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
-                fg_color=Colors.PARENT_BG, text_color=Colors.PARENT_ACCENT,
-                hover_color=Colors.PARENT_ACCENT,
-                command=lambda: self._quick_login(ROLE_PARENT),
-            ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+        ).pack(fill="x", pady=(8, 0))
 
         # Pre-fill initial state
         self._prefill()
@@ -264,7 +161,7 @@ class LoginScreen(ctk.CTkFrame):
             height=38,
             corner_radius=8,
             font=(Fonts.FAMILY, Fonts.SIZE_MD),
-            fg_color=Colors.BG_INPUT,
+            fg_color=Colors.BG_CARD,
             border_color=Colors.BORDER,
             text_color=Colors.TEXT_PRIMARY,
             placeholder_text_color=Colors.TEXT_MUTED,
@@ -306,7 +203,7 @@ class LoginScreen(ctk.CTkFrame):
         password = self._password_entry.get().strip()
 
         if not username or not password:
-            self._error_var.set("⚠  Please enter both username and password.")
+            self._error_var.set("⚠  Enter both your username and password to sign in.")
             return
 
         # 1. Try authenticating via SQLite database
@@ -326,4 +223,4 @@ class LoginScreen(ctk.CTkFrame):
                 self._on_success(role, expected)
                 return
 
-        self._error_var.set("✕  Invalid credentials for selected role.")
+        self._error_var.set(f"✕  Wrong username or password for the {role} role. Check both and try again.")
