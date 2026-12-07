@@ -136,7 +136,7 @@ class ReportsScreen(ctk.CTkFrame):
         if mode == "content":
             self._state_view.set_state("content")
         elif mode == "empty":
-            self._state_view.set_state("empty", title="No Analytics Records", message="No student records matched the active faceted filters.", action_text="Reset Filters")
+            self._state_view.set_state("empty", title="No matching records", message="There are no records for this combination of report filters. Choose a wider set of filters or select another report.", action_text="Back to filters")
         elif mode == "loading":
             self._state_view.set_state("loading", title="Generating Statistical Models...", message="Compiling decile ranks, grade variances, and attendance correlations from SQLite.")
         elif mode == "error":
@@ -179,29 +179,59 @@ class ReportsScreen(ctk.CTkFrame):
             command=self._on_facet_changed,
         ).pack(side="left", padx=(0, 16))
 
-        # Dynamic Content
+        # Dynamic Content (real marks from the database)
         students = [s for s in self._state.students if s["class"] == self._filter_class]
         marks = [m for m in self._state.marks if m["class"] == self._filter_class]
+        by_student: dict[str, list[dict]] = {}
+        for m in marks:
+            by_student.setdefault(m["student_id"], []).append(m)
+
+        def avg_pct(sid):
+            ms = by_student.get(sid, [])
+            tot = sum(m["total_marks"] for m in ms)
+            return round(sum(m["obtained"] for m in ms) / tot * 100, 1) if tot else None
+
+        tier = self._tier_var.get()
+        bands = {
+            "Top Performers (≥80%)": lambda p: p is not None and p >= 80,
+            "Average (60-79%)":      lambda p: p is not None and 60 <= p < 80,
+            "At Risk (<60%)":        lambda p: p is not None and p < 60,
+        }
+        shown = [s for s in students if bands.get(tier, lambda p: True)(avg_pct(s["id"]))]
 
         # Live KPI Bar
         kpi_row = ctk.CTkFrame(self._preview_scroll, fg_color="transparent")
         kpi_row.pack(fill="x", padx=pad, pady=(0, Spacing.MD))
 
-        tot_students = len(students)
-        avg_score = round(sum(m["obtained"] for m in marks) / sum(m["total_marks"] for m in marks) * 100, 1) if marks else 82.4
-        pass_rate = round(sum(1 for m in marks if (m["obtained"]/m["total_marks"]) >= 0.5) / len(marks) * 100, 1) if marks else 94.0
+        tot_marks = sum(m["total_marks"] for m in marks)
+        avg_score = round(sum(m["obtained"] for m in marks) / tot_marks * 100, 1) if tot_marks else None
+        pass_rate = round(sum(1 for m in marks if m["obtained"] / m["total_marks"] >= 0.5) / len(marks) * 100, 1) if marks else None
+        at_risk = sum(1 for s in students if (avg_pct(s["id"]) or 100) < 60)
 
-        for col, (t, v, a, s) in enumerate([
-            ("Cohort Size", f"{tot_students} Students", Colors.PRIMARY, f"Class: {self._filter_class}"),
-            ("Class Average", f"{avg_score}%", Colors.SUCCESS if avg_score >= 75 else Colors.WARNING, "Term Exam Mean"),
-            ("Pass Rate", f"{pass_rate}%", Colors.SUCCESS, "Threshold: ≥50%"),
-            ("At-Risk Count", "2 Students", Colors.DANGER, "Needs Intervention"),
+        for col, (t, v, a, sub) in enumerate([
+            ("Cohort Size", f"{len(students)} Students", Colors.PRIMARY, f"Class: {self._filter_class}"),
+            ("Class Average", f"{avg_score}%" if avg_score is not None else "—", Colors.SUCCESS if (avg_score or 0) >= 75 else Colors.WARNING, "Term Exam Mean"),
+            ("Pass Rate", f"{pass_rate}%" if pass_rate is not None else "—", Colors.SUCCESS, "Threshold: ≥50%"),
+            ("At-Risk Count", f"{at_risk} Student{'s' if at_risk != 1 else ''}", Colors.DANGER, "Needs Intervention"),
         ]):
             kpi_row.columnconfigure(col, weight=1)
-            MetricCard(kpi_row, title=t, value=v, accent=a, sub_label=s, value_size=24, accent_strip=False).grid(row=0, column=col, padx=(0, Spacing.SM if col < 3 else 0), sticky="nsew")
+            MetricCard(kpi_row, title=t, value=v, accent=a, sub_label=sub, value_size=24, accent_strip=False).grid(row=0, column=col, padx=(0, Spacing.SM if col < 3 else 0), sticky="nsew")
 
         # Report Breakdown Table
-        SectionHeader(self._preview_scroll, f"Analytics Breakdown: {self._filter_class}", f"Showing results for {self._tier_var.get()}").pack(fill="x", padx=pad, pady=(Spacing.MD, Spacing.SM))
+        SectionHeader(self._preview_scroll, f"Analytics Breakdown: {self._filter_class}", f"Showing results for {tier}").pack(fill="x", padx=pad, pady=(Spacing.MD, Spacing.SM))
+
+        if not shown:
+            # Figma p64: "No matching records"
+            card = ctk.CTkFrame(self._preview_scroll, fg_color=Colors.BG_CARD, corner_radius=10, border_width=1, border_color=Colors.BORDER)
+            card.pack(fill="x", padx=pad, pady=(0, pad))
+            ctk.CTkLabel(card, text="EMPTY STATE", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY).pack(anchor="w", padx=20, pady=(18, 0))
+            ctk.CTkLabel(card, text="No matching records", font=(Fonts.FAMILY, Fonts.SIZE_XL, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING).pack(anchor="w", padx=20, pady=(4, 0))
+            ctk.CTkLabel(card, text="There are no records for this combination of report filters. Choose a wider set of filters or select another report.",
+                         font=(Fonts.FAMILY, Fonts.SIZE_LG), text_color=Colors.TEXT_MUTED, wraplength=640, justify="left").pack(anchor="w", padx=20, pady=(6, 0))
+            ctk.CTkButton(card, text="Back to filters", height=40, corner_radius=8, fg_color=Colors.BG_CARD, hover_color="#F1F5F9",
+                          border_width=1, border_color=Colors.BORDER, text_color=Colors.PRIMARY, font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD),
+                          command=self._reset_tier).pack(anchor="w", padx=20, pady=(12, 18))
+            return
 
         tbl = ctk.CTkFrame(self._preview_scroll, fg_color=Colors.BG_CARD, corner_radius=8, border_width=1, border_color=Colors.BORDER)
         tbl.pack(fill="both", expand=True, padx=pad, pady=(0, pad))
@@ -214,19 +244,34 @@ class ReportsScreen(ctk.CTkFrame):
         for label, w in cols:
             ctk.CTkLabel(th, text=label, width=w, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING, anchor="w").pack(side="left", padx=8)
 
-        for idx, s in enumerate(students[:15]):
+        def score(sid, *subjects):
+            for m in by_student.get(sid, []):
+                if m["subject"] in subjects:
+                    return str(m["obtained"])
+            return "—"
+
+        for idx, s in enumerate(shown[:15]):
             rf = ctk.CTkFrame(tbl, fg_color=Colors.BG_TABLE_ROW if idx % 2 == 0 else Colors.BG_TABLE_ALT, height=38)
             rf.pack(fill="x")
             rf.pack_propagate(False)
+            sid = s["id"]
+            ap = avg_pct(sid)
+            for text, w, bold, color in [
+                (s.get("roll_no", "-"), 60, False, Colors.TEXT_PRIMARY),
+                (s["name"], 220, True, Colors.TEXT_PRIMARY),
+                (score(sid, "Mathematics"), 90, False, Colors.TEXT_PRIMARY),
+                (score(sid, "English"), 90, False, Colors.TEXT_PRIMARY),
+                (score(sid, "Urdu"), 90, False, Colors.TEXT_PRIMARY),
+                (score(sid, "Science", "Physics"), 120, False, Colors.TEXT_PRIMARY),
+                (f"{ap}%" if ap is not None else "—", 100, True, Colors.PRIMARY),
+            ]:
+                ctk.CTkLabel(rf, text=text, width=w, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD if bold else Fonts.WEIGHT_NORMAL),
+                             text_color=color, anchor="w").pack(side="left", padx=8)
+            StatusBadge(rf, s.get("status", "Active")).pack(side="left", padx=8)
 
-            ctk.CTkLabel(rf, text=s.get("roll_no", "-"), width=60, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text=s["name"], width=220, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="88", width=90, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="84", width=90, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="90", width=90, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="86", width=120, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="87.0%", width=100, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY, anchor="w").pack(side="left", padx=8)
-            StatusBadge(rf, "Active").pack(side="left", padx=8)
+    def _reset_tier(self):
+        self._filter_tier = "All Performance Bands"
+        self._render_active_report()
 
     def _on_facet_changed(self, _=None):
         self._filter_class = self._class_var.get()

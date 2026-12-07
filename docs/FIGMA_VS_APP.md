@@ -23,6 +23,9 @@ The app is a CustomTkinter desktop application, so it was aligned frame-by-frame
 | Attendance (Teacher) status | Checkboxes | Status controls are now checkboxes, sharing one value per student so only one status can be ticked. |
 | Error messages | Plain language (Section 5.3) | Login and error states no longer show technical codes like "Code 503". |
 
+| Drill-down pages (PDF p42–45) | Class timetable, Attendance matrix, Class report, App-wide state previews | Added in `app/screens/class_views.py` and `app/screens/state_previews.py`, linked from the dashboard shortcuts (and F2 on sign-in). |
+| Dialogs (PDF p25–33, 38–41, 49–65) | One dialog style for forms, confirmations, success and recovery messages | `app/components/dialog.py`; wired into Students, Teachers, Classes, Attendance, Marks, Parent dashboard, Reports, Sign-in and Sign-out. |
+
 ## 2. Remaining differences and why
 
 | Screen | Difference between Figma and app | Reason | Fixed by Phase 5? |
@@ -30,6 +33,9 @@ The app is a CustomTkinter desktop application, so it was aligned frame-by-frame
 | All | Icons are Unicode glyphs instead of the Figma icon set | CustomTkinter has no SVG icon support without extra assets | Yes — export PNG icons from Figma |
 | Admin dashboard | Attendance-by-class and Action Required panels show live data; Figma shows their empty state | Figma frame shows the empty state; the app shows real data and falls back to the empty state | No (both states exist) |
 | All | Tk only renders Regular and Bold, so Figma's Medium / SemiBold text shows as Regular / Bold | Tk font-weight limitation | No |
+| Success dialogs | Figma: "Success · No live school record was changed." App: "Success · Saved to the school records on this computer." | The prototype only pretended to save; the app really writes to SQLite, so the message must say so (honest feedback) | No (intentional) |
+| Class timetable | App adds a class picker next to the heading | Figma shows only Class 6-A; an admin needs to see every class | No (intentional) |
+| Add student | Gender, email and status are not asked (design form has 3 fields); they can be set later | Matches the Figma form | No |
 | Teacher · Marks | Most text in the Figma frame is underlined | No other frame uses underlined text, so the app keeps plain text for consistency (Golden Rule 1) | Fix in Figma |
 | All | Empty / Loading / Error / Offline states are switched with Ctrl+1…5 | They are not shown on the Figma default frames; keeping them off-screen keeps the layout identical | No |
 | Sidebar footer | Teacher name shows "Ustaz Bilal Ahmed" (Figma: "Bilal Ahmed") | Name comes from the database record | No |

@@ -131,7 +131,7 @@ class DashboardScreen(ctk.CTkFrame):
         actions = [
             ("Add Student",     "👤", lambda: self._navigate("students"),   Colors.PRIMARY),
             ("Add Teacher",     "🎓", lambda: self._navigate("teachers"),   Colors.ACCENT),
-            ("Class Timetable", "📅", lambda: self._navigate("timetable"),  Colors.INFO),
+            ("Class Timetable", "📅", lambda: self._navigate("class_timetable"),  Colors.INFO),
             ("View Reports",    "📋", lambda: self._navigate("reports"),    Colors.PRIMARY),
             ("Settings",        "⚙",  lambda: self._navigate("settings"),   Colors.TEXT_SECONDARY),
         ]
@@ -155,7 +155,7 @@ class DashboardScreen(ctk.CTkFrame):
         l_head = ctk.CTkFrame(left_card, fg_color="transparent")
         l_head.pack(fill="x", padx=Spacing.LG, pady=(Spacing.LG, Spacing.SM))
         ctk.CTkLabel(l_head, text="📋  Today's Attendance Status by Class", font=(Fonts.FAMILY, Fonts.SIZE_LG, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING).pack(side="left")
-        ctk.CTkButton(l_head, text="Full Matrix ↗", height=28, width=110, corner_radius=6, font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD), fg_color=Colors.BG_INPUT, text_color=Colors.PRIMARY, command=lambda: self._navigate("attendance")).pack(side="right")
+        ctk.CTkButton(l_head, text="Full Matrix ↗", height=28, width=110, corner_radius=6, font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD), fg_color=Colors.BG_INPUT, text_color=Colors.PRIMARY, command=lambda: self._navigate("attendance_matrix")).pack(side="right")
 
         rows_f = ctk.CTkFrame(left_card, fg_color="transparent")
         rows_f.pack(fill="both", expand=True, padx=Spacing.LG, pady=(0, Spacing.LG))
@@ -225,7 +225,7 @@ class DashboardScreen(ctk.CTkFrame):
             ("Mark Attendance", "✓", lambda: self._navigate("attendance"), Colors.SUCCESS),
             ("Enter Marks",     "📊", lambda: self._navigate("marks"),      Colors.PRIMARY),
             ("My Timetable",    "📅", lambda: self._navigate("timetable"),  Colors.ACCENT),
-            ("Class Reports",   "📋", lambda: self._navigate("reports"),    Colors.INFO),
+            ("Class Reports",   "📋", lambda: self._navigate("class_report"),    Colors.INFO),
         ]
         for col, (label, icon, cmd, acc) in enumerate(t_actions):
             qa.columnconfigure(col, weight=1)

@@ -9,6 +9,7 @@ from app.config import Colors, Fonts, Spacing, CARD_CORNER
 from app.components.cards import SectionHeader, StatusBadge
 from app.components.state_view import StateView, StateSwitchDemoBar
 from app.db.database import db
+from app.components.dialog import DesignDialog, success_dialog, role_overline
 
 
 class ClassesScreen(ctk.CTkFrame):
@@ -142,7 +143,7 @@ class ClassesScreen(ctk.CTkFrame):
         info_grid.columnconfigure(1, weight=1)
 
         for col, (label, val, color, bg) in enumerate([
-            ("Class Homeroom Teacher",  cls.get("class_teacher", "Ustaz Bilal Ahmed"), Colors.PRIMARY, Colors.PRIMARY_LIGHT),
+            ("Class Homeroom Teacher",  cls.get("class_teacher") or "Not assigned yet", Colors.PRIMARY, Colors.PRIMARY_LIGHT),
             ("Allocated Classroom",     f"Room {cls.get('room', '101')}", Colors.SECONDARY, Colors.INFO_BG),
         ]):
             card = ctk.CTkFrame(info_grid, fg_color=bg, corner_radius=8, border_width=1, border_color=color)
@@ -175,50 +176,53 @@ class ClassesScreen(ctk.CTkFrame):
         ).pack(side="left", padx=(0, Spacing.SM))
 
     def _open_add_form(self):
-        win = ctk.CTkToplevel(self)
-        win.title("Add New Class Section")
-        win.geometry("450x420")
-        win.configure(fg_color=Colors.BG_CARD)
-        win.grab_set()
-        win.transient(self.winfo_toplevel())
+        """Figma: Add class section -> Class section added."""
+        teachers = ["Assign later"] + sorted(t["name"] for t in self._state.teachers)
+        DesignDialog(
+            self, overline=role_overline(self._state.current_role), title="Add class section",
+            subtitle="Choose the grade, section and room before creating the section.",
+            fields=[
+                {"key": "grade", "label": "Grade (required)", "kind": "menu",
+                 "values": [str(g) for g in range(1, 11)], "placeholder": "Choose a grade"},
+                {"key": "section", "label": "Section (required)", "kind": "menu",
+                 "values": ["A", "B", "C", "D"], "placeholder": "Choose a section"},
+                {"key": "room", "label": "Room (required)", "placeholder": "Not entered"},
+                {"key": "teacher", "label": "Class teacher", "kind": "menu", "values": teachers,
+                 "value": "Assign later"},
+            ],
+            buttons=[("Cancel", "secondary", None), ("Add section", "primary", self._add_section)],
+            width=520,
+        )
 
-        pad = Spacing.XL
-        ctk.CTkLabel(win, text="🏫  Add Class Section", font=(Fonts.FAMILY, Fonts.SIZE_XL, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING).pack(anchor="w", padx=pad, pady=(pad, 4))
+    def _add_section(self, d):
+        v = d.values()
+        errors = {}
+        if not v["grade"]:
+            errors["grade"] = "Choose a grade."
+        if not v["section"]:
+            errors["section"] = "Choose a section."
+        if not v["room"]:
+            errors["room"] = "Enter the room number."
+        name = f"Class {v['grade']}-{v['section']}" if v["grade"] and v["section"] else ""
+        if name and any(c["name"] == name for c in self._state.classes):
+            errors["section"] = f"{name} already exists. Choose another section."
+        if errors:
+            d.set_errors(errors)
+            return
+        d.close()
+        ids = {c["id"] for c in self._state.classes}
+        n = len(self._state.classes) + 1
+        while f"CL{n:02d}" in ids:
+            n += 1
+        new_c = {
+            "id": f"CL{n:02d}", "name": name, "grade": int(v["grade"]), "section": v["section"],
+            "class_teacher": "" if v["teacher"] == "Assign later" else v["teacher"],
+            "room": v["room"], "students": 0,
+        }
+        db.save_class(new_c)
+        self._state.classes = db.get_all_classes()
+        self._draw_class_list()
+        self._show_class(new_c)
+        success_dialog(self, overline=role_overline(self._state.current_role), title="Class section added",
+                       subtitle=f"{name} was added in room {v['room']}.")
 
-        ctk.CTkLabel(win, text="Class Name:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_SECONDARY).pack(anchor="w", padx=pad, pady=(4, 2))
-        name_e = ctk.CTkEntry(win, height=34, fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY, placeholder_text="e.g. Class 7-B")
-        name_e.pack(fill="x", padx=pad, pady=(0, 8))
-
-        ctk.CTkLabel(win, text="Room Number:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_SECONDARY).pack(anchor="w", padx=pad, pady=(4, 2))
-        room_e = ctk.CTkEntry(win, height=34, fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY, placeholder_text="e.g. 702")
-        room_e.pack(fill="x", padx=pad, pady=(0, 8))
-
-        ctk.CTkLabel(win, text="Homeroom Teacher:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_SECONDARY).pack(anchor="w", padx=pad, pady=(4, 2))
-        teach_e = ctk.CTkEntry(win, height=34, fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY, placeholder_text="e.g. Ustaza Amina Sheikh")
-        teach_e.pack(fill="x", padx=pad, pady=(0, 16))
-
-        def save():
-            cname = name_e.get().strip()
-            if not cname:
-                self._toast("Validation Error: Class section name is required.", "error")
-                return
-            new_c = {
-                "id": f"CL{len(self._state.classes)+1:02d}",
-                "name": cname,
-                "grade": 7,
-                "section": "B",
-                "class_teacher": teach_e.get().strip() or "Ustaz Bilal Ahmed",
-                "room": room_e.get().strip() or "101",
-                "students": 30,
-            }
-            db.save_class(new_c)
-            self._state.classes = db.get_all_classes()
-            win.destroy()
-            self._draw_class_list()
-            self._show_class(new_c)
-            self._toast(f"Class {cname} saved to SQLite database!", "success")
-
-        btn_row = ctk.CTkFrame(win, fg_color="transparent")
-        btn_row.pack(fill="x", padx=pad, pady=(0, pad))
-        ctk.CTkButton(btn_row, text="Cancel", fg_color=Colors.BG_INPUT, text_color=Colors.TEXT_SECONDARY, height=36, command=win.destroy).pack(side="left")
-        ctk.CTkButton(btn_row, text="✓  Create Section", fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), height=36, command=save).pack(side="right")

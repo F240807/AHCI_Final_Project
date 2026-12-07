@@ -192,6 +192,26 @@ switched from the keyboard instead of an on-screen bar:
 
 Real validation errors also appear on their own, e.g. a wrong password on Sign In, or out-of-range marks on Enter Marks.
 
+### Extra pages and dialogs from the hi-fi PDF
+
+| Where | What opens | PDF page |
+| :--- | :--- | :--- |
+| Admin dashboard → **Class Timetable** | Class timetable page (read-only weekly grid, class picker) | 42 |
+| Admin dashboard → **Full Matrix ↗** | Attendance matrix (today's register status per class, empty state) | 43 |
+| Teacher dashboard → **Class Reports** | Class report (average, highest, below 50%, score table) | 44 |
+| Sign-in screen → press **F2** | App-wide state previews (review only, not in the app navigation) | 45 + 25–30 |
+| Students → + Add Student / View / Edit / Del | Add → Check details → Review → Student added; Student details → Edit → Saved; Remove? | 31, 38–40, 51–53 |
+| Teachers → + Add Teacher / Edit / Del | Add teacher → Teacher added; Remove teacher? | 32, 41 |
+| Classes → + Add Class Section | Add class section → Class section added | 49–50 |
+| Parent dashboard → Request Leave / Message Teacher | Request leave → Submitted; Message teacher → Sent | 54–57 |
+| Mark Attendance → Save attendance | Save attendance? → Attendance saved; No students to mark | 58–60 |
+| Enter Marks → Save Marks | Save marks? → Marks saved (scores checked 0–total) | 62–63 |
+| Reports → filters with no results | No matching records → Back to filters | 64 |
+| Sidebar → Logout Session | Sign out? | 65 |
+
+All dialogs use one component, `app/components/dialog.py`, so they share the Figma look
+(role overline, title, note box, outlined + filled buttons) and plain-language field errors.
+
 ### Who built what
 
 | Member (Roll No.) | Contribution |

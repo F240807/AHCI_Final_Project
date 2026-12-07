@@ -15,6 +15,7 @@ from app.config import (
 from app.components.cards import SectionHeader, StatusBadge, MetricCard
 from app.components.state_view import StateView, StateSwitchDemoBar
 from app.data.sample_data import SUBJECTS, ASSESSMENT_TYPES
+from app.components.dialog import confirm_dialog, success_dialog, message_dialog
 
 
 class MarksScreen(ctk.CTkFrame):
@@ -298,7 +299,10 @@ class MarksScreen(ctk.CTkFrame):
     def _save_marks(self):
         students = [s for s in self._state.students if s["class"] == self._sel_class]
         if not students:
-            self._toast("No students found in selected class.", "warning")
+            message_dialog(self, overline="Teacher", title="No students to mark",
+                           subtitle=f"No students are assigned to {self._sel_class}.",
+                           note="Choose another class, then load the register again.",
+                           buttons=[("Back to filters", "primary", None)])
             return
 
         subj = self._sel_subject
@@ -308,7 +312,9 @@ class MarksScreen(ctk.CTkFrame):
             if tot <= 0:
                 raise ValueError("Total marks must be > 0")
         except Exception:
-            self._toast("Validation Error: Total marks must be a positive number.", "error")
+            message_dialog(self, overline="Teacher", title="Check the total marks",
+                           subtitle="Total marks must be a whole number above 0, for example 100.",
+                           buttons=[("Keep editing", "primary", None)])
             return
 
         records = []
@@ -340,14 +346,35 @@ class MarksScreen(ctk.CTkFrame):
             })
 
         if invalid_entries:
-            self._toast(f"Validation Error: Score out of bounds for {invalid_entries[0]}.", "error")
+            message_dialog(
+                self, overline="Teacher", title="Check the marks",
+                subtitle=f"Each score must be a whole number between 0 and {tot} for this test.",
+                note="Fix: " + ", ".join(invalid_entries[:3]) + (" and more" if len(invalid_entries) > 3 else ""),
+                note_kind="error", buttons=[("Keep editing", "primary", None)],
+            )
             return
 
+        n = len(records)
+        word = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] if n <= 10 else str(n)
+        confirm_dialog(
+            self, overline="Teacher", title="Save marks?",
+            subtitle=f"{self._sel_class} \u00b7 {subj} \u00b7 {assess}",
+            note=f"Review marks for all {word} students before you save. Each score must be between 0 and {tot} for this test.",
+            confirm_text="Save marks", cancel_text="Keep editing",
+            on_confirm=lambda: self._commit_marks(records, subj, assess),
+        )
+
+    def _commit_marks(self, records, subj, assess):
         ok = self._state.save_marks_batch(records)
         if ok:
-            self._toast(f"Marks for {self._sel_class} - {subj} ({assess}) saved to SQLite!", "success")
+            success_dialog(self, overline="Teacher", title="Marks saved",
+                           subtitle=f"{self._sel_class} \u00b7 {subj} \u00b7 {assess}")
         else:
-            self._toast("Failed to save marks to database.", "error")
+            message_dialog(self, overline="Teacher", title="Marks weren\u2019t saved",
+                           subtitle="EduTrack couldn\u2019t write to the school records on this computer.",
+                           note="Your marks are still on screen. Try again in a moment.", note_kind="error",
+                           buttons=[("Keep editing", "secondary", None),
+                                    ("Try again", "primary", lambda: self._commit_marks(records, subj, assess))])
 
     def _reload(self):
         self._sel_class = self._class_var.get()

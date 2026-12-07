@@ -12,6 +12,8 @@ from app.config import (
 )
 from app.components.cards import MetricCard, AlertCard, SectionHeader, StatusBadge
 from app.components.state_view import StateView, StateSwitchDemoBar
+from app.components.dialog import DesignDialog, success_dialog
+from app.db.database import db
 
 
 class ParentDashboardScreen(ctk.CTkFrame):
@@ -120,7 +122,7 @@ class ParentDashboardScreen(ctk.CTkFrame):
 
         ctk.CTkLabel(
             txt_col,
-            text=f"{child['class']}  ·  Roll No: {child.get('roll_no', '3')}  ·  Student ID: {child['id']}  ·  Homeroom: Ustaz Bilal Ahmed",
+            text=f"{child['class']}  ·  Roll No: {child.get('roll_no', '3')}  ·  Student ID: {child['id']}  ·  Homeroom: {self._homeroom_teacher()}",
             font=(Fonts.FAMILY, Fonts.SIZE_SM),
             text_color="#BBDEFB",
         ).pack(anchor="w", pady=(2, 0))
@@ -277,7 +279,7 @@ class ParentDashboardScreen(ctk.CTkFrame):
 
         ctk.CTkLabel(
             note_box,
-            text="— Ustaz Bilal Ahmed (Class Teacher, Class 8-A)  ·  18 Sep 2026",
+            text=f"— {self._homeroom_teacher()} (Class Teacher, {(self._child or {}).get('class', 'Class 8-A')})  ·  18 Sep 2026",
             font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
             text_color=Colors.PRIMARY,
         ).pack(anchor="e", padx=14, pady=(0, 10))
@@ -292,111 +294,87 @@ class ParentDashboardScreen(ctk.CTkFrame):
 
     # ── Dialogs ───────────────────────────────────────────────────────────────
 
+    def _homeroom_teacher(self) -> str:
+        cls = (self._child or {}).get("class", "")
+        for t in self._state.teachers:
+            if t.get("class_teacher_of") == cls:
+                return t["name"]
+        return "the homeroom teacher"
+
+    def _guardian_name(self) -> str:
+        return (self._state.current_user or {}).get("full_name", "Parent")
+
     def _open_leave_dialog(self):
-        win = ctk.CTkToplevel(self)
-        win.title("Submit Leave Application")
-        win.geometry("520x440")
-        win.configure(fg_color=Colors.BG_CARD)
-        win.grab_set()
-
-        # Center top level
-        win.transient(self.winfo_toplevel())
-
-        pad = Spacing.XL
-        ctk.CTkLabel(
-            win, text="📝  Submit Student Leave Request",
-            font=(Fonts.FAMILY, Fonts.SIZE_XL, Fonts.WEIGHT_BOLD),
-            text_color=Colors.TEXT_HEADING,
-        ).pack(anchor="w", padx=pad, pady=(pad, 4))
-
-        ctk.CTkLabel(
-            win, text=f"Student: {self._child['name']} ({self._child['class']})",
-            font=(Fonts.FAMILY, Fonts.SIZE_SM),
-            text_color=Colors.TEXT_MUTED,
-        ).pack(anchor="w", padx=pad, pady=(0, 16))
-
-        # Leave Type
-        ctk.CTkLabel(win, text="Leave Reason Type:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_SECONDARY).pack(anchor="w", padx=pad)
-        ltype_var = ctk.StringVar(value="Medical / Sick Leave")
-        ctk.CTkOptionMenu(
-            win,
-            values=["Medical / Sick Leave", "Family Urgent Work", "Out of Station", "Other"],
-            variable=ltype_var,
-            fg_color=Colors.BG_INPUT,
-            button_color=Colors.PRIMARY,
-            text_color=Colors.TEXT_PRIMARY,
-            height=34,
-        ).pack(fill="x", padx=pad, pady=(4, 12))
-
-        # Date range
-        ctk.CTkLabel(win, text="Leave Date(s):", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_SECONDARY).pack(anchor="w", padx=pad)
-        date_entry = ctk.CTkEntry(
-            win,
-            placeholder_text=f"e.g. {date.today().isoformat()}",
-            height=34, fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY,
+        """Figma: Request leave -> Leave request submitted."""
+        today = date.today().strftime("%d %B %Y").lstrip("0")
+        DesignDialog(
+            self, overline="Parent", title="Request leave",
+            subtitle=f"Send a leave request for {self._child['name']} \u00b7 {self._child['class']}.",
+            note="Review the dates and reason before submitting the request.",
+            fields=[
+                {"key": "from", "label": "From", "value": today, "placeholder": "e.g. 16 November 2026"},
+                {"key": "to", "label": "To", "value": today, "placeholder": "e.g. 16 November 2026"},
+                {"key": "reason", "label": "Reason", "placeholder": "e.g. Medical appointment"},
+            ],
+            buttons=[("Cancel", "secondary", None), ("Submit request", "primary", self._submit_leave)],
+            width=520,
         )
-        date_entry.insert(0, date.today().isoformat())
-        date_entry.pack(fill="x", padx=pad, pady=(4, 12))
 
-        # Description
-        ctk.CTkLabel(win, text="Reason Explanation:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_SECONDARY).pack(anchor="w", padx=pad)
-        reason_entry = ctk.CTkTextbox(
-            win, height=80, fg_color=Colors.BG_INPUT, border_width=1, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY, font=(Fonts.FAMILY, Fonts.SIZE_SM)
-        )
-        reason_entry.insert("1.0", "Suffering from seasonal fever. Doctor advised 2 days bed rest.")
-        reason_entry.pack(fill="x", padx=pad, pady=(4, 18))
-
-        def submit():
-            win.destroy()
-            self._toast(f"Leave application submitted for {self._child['name']}. Notified homeroom teacher.", "success")
-
-        btn_row = ctk.CTkFrame(win, fg_color="transparent")
-        btn_row.pack(fill="x", padx=pad, pady=(0, pad))
-
-        ctk.CTkButton(
-            btn_row, text="Cancel", fg_color=Colors.BG_INPUT, text_color=Colors.TEXT_SECONDARY,
-            height=36, corner_radius=8, command=win.destroy,
-        ).pack(side="left")
-
-        ctk.CTkButton(
-            btn_row, text="✓  Submit Application", fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK,
-            height=36, corner_radius=8, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-            command=submit,
-        ).pack(side="right")
+    def _submit_leave(self, d):
+        v = d.values()
+        errors = {}
+        for key, what in (("from", "the first day of leave"), ("to", "the last day of leave")):
+            if not v[key]:
+                errors[key] = f"Enter {what}."
+            elif _parse_day(v[key]) is None:
+                errors[key] = "Use a date like 16 November 2026."
+        if not errors and _parse_day(v["to"]) < _parse_day(v["from"]):
+            errors["to"] = "The last day can\u2019t be before the first day."
+        if not v["reason"]:
+            errors["reason"] = "Enter a short reason, for example Medical appointment."
+        if errors:
+            d.set_errors(errors)
+            return
+        d.close()
+        span = v["from"] if v["from"] == v["to"] else f"{v['from']} to {v['to']}"
+        db.log_activity(self._guardian_name(), "Leave request",
+                        f"{self._child['name']} ({self._child['class']}): {span} \u2013 {v['reason']}")
+        success_dialog(self, overline="Parent", title="Leave request submitted",
+                       subtitle=f"Your request for {span} is ready for teacher review.",
+                       note="Pending review \u00b7 The class teacher will confirm it.")
 
     def _open_contact_dialog(self):
-        win = ctk.CTkToplevel(self)
-        win.title("Contact Homeroom Teacher")
-        win.geometry("500x380")
-        win.configure(fg_color=Colors.BG_CARD)
-        win.grab_set()
-        win.transient(self.winfo_toplevel())
-
-        pad = Spacing.XL
-        ctk.CTkLabel(
-            win, text="✉  Direct Message to Teacher",
-            font=(Fonts.FAMILY, Fonts.SIZE_XL, Fonts.WEIGHT_BOLD),
-            text_color=Colors.TEXT_HEADING,
-        ).pack(anchor="w", padx=pad, pady=(pad, 4))
-
-        ctk.CTkLabel(
-            win, text="Recipient: Ustaz Bilal Ahmed (Class Teacher, 8-A)",
-            font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-            text_color=Colors.PRIMARY,
-        ).pack(anchor="w", padx=pad, pady=(0, 14))
-
-        ctk.CTkLabel(win, text="Message Content:", font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_SECONDARY).pack(anchor="w", padx=pad)
-        msg_box = ctk.CTkTextbox(
-            win, height=120, fg_color=Colors.BG_INPUT, border_width=1, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY, font=(Fonts.FAMILY, Fonts.SIZE_SM)
+        """Figma: Message teacher -> Message sent."""
+        teacher = self._homeroom_teacher()
+        DesignDialog(
+            self, overline="Parent", title="Message teacher",
+            subtitle=f"Write to the homeroom teacher about {self._child['name']}.",
+            fields=[
+                {"key": "to", "label": "To", "kind": "readonly", "value": teacher},
+                {"key": "msg", "label": "Message", "kind": "text", "height": 88},
+            ],
+            buttons=[("Cancel", "secondary", None), ("Send message", "primary", self._send_message)],
+            width=520,
         )
-        msg_box.insert("1.0", "Respected Ustaz Bilal,\nI wanted to discuss Fatima's preparation for the upcoming Science exam. Is there a convenient time for a brief call?")
-        msg_box.pack(fill="x", padx=pad, pady=(4, 20))
 
-        def send():
-            win.destroy()
-            self._toast("Message dispatched to Ustaz Bilal Ahmed via school communication channel.", "success")
+    def _send_message(self, d):
+        v = d.values()
+        if not v["msg"]:
+            d.set_errors({"msg": "Write your message before sending."})
+            return
+        d.close()
+        db.log_activity(self._guardian_name(), "Message to teacher", f"To {v['to']}: {v['msg']}")
+        success_dialog(self, overline="Parent", title="Message sent",
+                       subtitle=f"Your message was sent to {v['to']}.",
+                       note="Success \u00b7 The teacher will see it in EduTrack.")
 
-        btn_row = ctk.CTkFrame(win, fg_color="transparent")
-        btn_row.pack(fill="x", padx=pad, pady=(0, pad))
-        ctk.CTkButton(btn_row, text="Cancel", fg_color=Colors.BG_INPUT, text_color=Colors.TEXT_SECONDARY, height=36, corner_radius=8, command=win.destroy).pack(side="left")
-        ctk.CTkButton(btn_row, text="Send Message ✉", fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK, height=36, corner_radius=8, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), command=send).pack(side="right")
+
+def _parse_day(text: str):
+    """Accept "16 November 2026", "16 Nov 2026" or "2026-11-16"."""
+    from datetime import datetime
+    for fmt in ("%d %B %Y", "%d %b %Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(text.strip(), fmt).date()
+        except ValueError:
+            pass
+    return None

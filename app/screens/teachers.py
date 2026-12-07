@@ -9,6 +9,7 @@ from app.config import Colors, Fonts, Spacing, CARD_CORNER
 from app.components.cards import SectionHeader, StatusBadge
 from app.components.tables import DataTable
 from app.components.state_view import StateView, StateSwitchDemoBar
+from app.components.dialog import DesignDialog, confirm_dialog, success_dialog, role_overline
 
 
 class TeachersScreen(ctk.CTkFrame):
@@ -112,154 +113,98 @@ class TeachersScreen(ctk.CTkFrame):
             ]
             self._table.refresh(filtered)
 
+    # ── Dialog flows (Figma: Add teacher → Teacher added) ──────────────────────
+    def _class_options(self) -> list[str]:
+        names = sorted({c["name"] for c in self._state.classes}, key=lambda n: (len(n), n))
+        return ["Not a class teacher"] + names
+
+    def _subject_options(self) -> list[str]:
+        subs = {t.get("subject", "") for t in self._state.teachers if t.get("subject")}
+        subs |= {"Mathematics", "English", "Urdu", "Science", "Islamic Studies"}
+        return sorted(subs)
+
+    def _teacher_fields(self, row: dict | None):
+        r = row or {}
+        return [
+            {"key": "name", "label": "Teacher name (required)", "placeholder": "Not entered", "value": r.get("name", "")},
+            {"key": "subject", "label": "Subject (required)", "kind": "menu", "values": self._subject_options(),
+             "placeholder": "Choose a subject", "value": r.get("subject", "")},
+            {"key": "class", "label": "Class assignment", "kind": "menu", "values": self._class_options(),
+             "value": r.get("class_teacher_of") or "Not a class teacher"},
+            {"key": "phone", "label": "Phone", "placeholder": "Not entered", "value": r.get("phone", "")},
+        ]
+
+    def _validate(self, d) -> dict | None:
+        v = d.values()
+        errors = {}
+        if not v["name"]:
+            errors["name"] = "Enter the teacher\u2019s full name."
+        if not v["subject"]:
+            errors["subject"] = "Choose the subject this teacher teaches."
+        if errors:
+            d.set_errors(errors)
+            return None
+        return v
+
     def _open_add_form(self):
-        TeacherForm(self, self._state, None, self._on_save)
+        DesignDialog(
+            self, overline=role_overline(self._state.current_role), title="Add teacher",
+            subtitle="Enter the teacher\u2019s details for the staff registry.",
+            fields=self._teacher_fields(None),
+            buttons=[("Cancel", "secondary", None), ("Add teacher", "primary", self._add_teacher)],
+            width=520,
+        )
+
+    def _add_teacher(self, d):
+        v = self._validate(d)
+        if v is None:
+            return
+        d.close()
+        ids = {t["id"] for t in self._state.teachers}
+        n = len(self._state.teachers) + 1
+        while f"T{n:03d}" in ids:
+            n += 1
+        cls = "" if v["class"] == "Not a class teacher" else v["class"]
+        data = {"id": f"T{n:03d}", "name": v["name"], "subject": v["subject"], "qualification": "—",
+                "phone": v["phone"], "email": "", "experience": 0, "status": "Active", "class_teacher_of": cls}
+        self._state.save_teacher(data)
+        self._filter_table()
+        where = f" and assigned to {cls}" if cls else ""
+        success_dialog(self, overline=role_overline(self._state.current_role), title="Teacher added",
+                       subtitle=f"{v['name']} was added to the staff registry{where}.")
 
     def _open_edit_form(self, row):
-        TeacherForm(self, self._state, row, self._on_save)
+        DesignDialog(
+            self, overline=role_overline(self._state.current_role), title="Edit teacher details",
+            subtitle=f"{row['name']} \u00b7 {row['id']}",
+            fields=self._teacher_fields(row),
+            buttons=[("Cancel", "secondary", None), ("Save details", "primary", lambda d: self._save_edit(d, row))],
+            width=520,
+        )
 
-    def _on_save(self, data: dict, is_new: bool):
-        if is_new:
-            data["id"] = f"T{len(self._state.teachers)+1:03d}"
-            self._state.save_teacher(data)
-            self._toast("✓  Teacher added successfully to SQLite!", "success")
-        else:
-            self._state.save_teacher(data)
-            self._toast("✓  Teacher record updated in SQLite!", "success")
+    def _save_edit(self, d, row):
+        v = self._validate(d)
+        if v is None:
+            return
+        d.close()
+        data = dict(row)
+        data.update({"name": v["name"], "subject": v["subject"], "phone": v["phone"],
+                     "class_teacher_of": "" if v["class"] == "Not a class teacher" else v["class"]})
+        self._state.save_teacher(data)
         self._filter_table()
+        success_dialog(self, overline=role_overline(self._state.current_role), title="Teacher details saved",
+                       subtitle=f"{v['name']}\u2019s details were updated.")
 
     def _delete_teacher(self, row):
+        confirm_dialog(
+            self, overline=role_overline(self._state.current_role), title="Remove teacher?",
+            subtitle=f"{row['name']} ({row['id']}) will be removed from the staff registry.",
+            note="Classes they teach will need a new teacher. This can\u2019t be undone.",
+            note_kind="warning", confirm_text="Remove teacher", danger=True,
+            on_confirm=lambda: self._confirm_delete(row),
+        )
+
+    def _confirm_delete(self, row):
         self._state.delete_teacher(row["id"])
         self._filter_table()
-        self._toast(f"{row['name']} removed from database.", "warning")
-
-
-class TeacherForm(ctk.CTkToplevel):
-    def __init__(self, parent, state, data: dict | None, on_save):
-        super().__init__(parent)
-        self._state   = state
-        self._data    = data
-        self._on_save = on_save
-        self._is_new  = data is None
-
-        title = "Add New Teacher" if self._is_new else "Edit Teacher"
-        self.title(title)
-        self.geometry("520x580")
-        self.resizable(False, False)
-        try:
-            self.transient(parent.winfo_toplevel())
-        except Exception:
-            pass
-        self.configure(fg_color=Colors.BG_MAIN)
-        self._build(title)
-
-        self.update_idletasks()
-        try:
-            self.wait_visibility()
-            self.grab_set()
-            self.focus_set()
-        except Exception:
-            pass
-
-    def _build(self, title):
-        header = ctk.CTkFrame(self, fg_color=Colors.PRIMARY, corner_radius=0, height=56)
-        header.pack(fill="x")
-        header.pack_propagate(False)
-        ctk.CTkLabel(header, text=f"  🎓  {title}",
-                     font=(Fonts.FAMILY, Fonts.SIZE_XL, Fonts.WEIGHT_BOLD),
-                     text_color=Colors.TEXT_WHITE, anchor="w").pack(side="left", padx=16)
-
-        scroll = ctk.CTkScrollableFrame(self, fg_color=Colors.BG_MAIN)
-        scroll.pack(fill="both", expand=True)
-
-        card = ctk.CTkFrame(scroll, fg_color=Colors.BG_CARD, corner_radius=10,
-                             border_width=1, border_color=Colors.BORDER)
-        card.pack(fill="both", expand=True, padx=20, pady=16)
-        inner = ctk.CTkFrame(card, fg_color="transparent")
-        inner.pack(fill="both", expand=True, padx=24, pady=20)
-
-        d = self._data or {}
-
-        def lbl(text):
-            ctk.CTkLabel(inner, text=text,
-                         font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
-                         text_color=Colors.TEXT_SECONDARY, anchor="w").pack(anchor="w", pady=(8,2))
-
-        def ent(ph, val=""):
-            e = ctk.CTkEntry(inner, placeholder_text=ph, height=38,
-                              corner_radius=8, font=(Fonts.FAMILY, Fonts.SIZE_MD),
-                              fg_color=Colors.BG_INPUT, border_color=Colors.BORDER,
-                              text_color=Colors.TEXT_PRIMARY)
-            e.pack(fill="x")
-            if val: e.insert(0, val)
-            return e
-
-        lbl("Full Name *")
-        self._name = ent("e.g. Ustaz Bilal Ahmed", d.get("name", ""))
-        lbl("Subject Specialization *")
-        self._subject = ent("e.g. Mathematics", d.get("subject", ""))
-        lbl("Qualification")
-        self._qual = ent("e.g. M.Sc Mathematics", d.get("qualification", ""))
-        lbl("Phone")
-        self._phone = ent("e.g. 0321-1234567", d.get("phone", ""))
-        lbl("Email")
-        self._email = ent("e.g. teacher@darearqam.edu.pk", d.get("email", ""))
-        lbl("Experience (years)")
-        self._exp = ent("e.g. 5", str(d.get("experience", "")))
-        lbl("Class Teacher Of (optional)")
-        class_names = ["—"] + sorted({c["name"] for c in self._state.classes})
-        self._class_var = ctk.StringVar(value=d.get("class_teacher_of", "—"))
-        ctk.CTkOptionMenu(
-            inner, values=class_names, variable=self._class_var,
-            width=200, height=38, font=(Fonts.FAMILY, Fonts.SIZE_SM),
-            fg_color=Colors.BG_INPUT, button_color=Colors.PRIMARY,
-            text_color=Colors.TEXT_PRIMARY,
-        ).pack(anchor="w")
-        lbl("Status")
-        self._status_var = ctk.StringVar(value=d.get("status", "Active"))
-        sf = ctk.CTkFrame(inner, fg_color="transparent")
-        sf.pack(anchor="w")
-        for s in ["Active", "On Leave"]:
-            ctk.CTkRadioButton(sf, text=s, variable=self._status_var, value=s,
-                                font=(Fonts.FAMILY, Fonts.SIZE_MD),
-                                fg_color=Colors.PRIMARY).pack(side="left", padx=(0, 16))
-
-        btn_row = ctk.CTkFrame(self, fg_color=Colors.BG_CARD, corner_radius=0,
-                                height=60, border_width=1, border_color=Colors.BORDER)
-        btn_row.pack(fill="x", side="bottom")
-        btn_row.pack_propagate(False)
-        ctk.CTkButton(btn_row, text="Cancel", width=100, height=36, corner_radius=8,
-                      fg_color=Colors.BG_INPUT, text_color=Colors.TEXT_SECONDARY,
-                      hover_color=Colors.BG_HOVER, command=self.destroy
-                      ).pack(side="right", padx=(8, 16), pady=12)
-        ctk.CTkButton(btn_row, text="💾  Save Teacher", width=150, height=36, corner_radius=8,
-                      fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK,
-                      text_color=Colors.TEXT_WHITE, command=self._save
-                      ).pack(side="right", padx=(0, 4), pady=12)
-
-    def _save(self):
-        name = self._name.get().strip()
-        subj = self._subject.get().strip()
-        if not name or not subj:
-            if hasattr(self._master, "_toast"):
-                self._master._toast("Validation Error: Full Name and Subject Specialization are required.", "error")
-            return
-        try:
-            exp = int(self._exp.get().strip())
-            if exp < 0:
-                exp = 0
-        except ValueError:
-            exp = 0
-        data = {
-            "id":               self._data["id"] if self._data else "",
-            "name":             name,
-            "subject":          subj,
-            "qualification":    self._qual.get().strip(),
-            "phone":            self._phone.get().strip(),
-            "email":            self._email.get().strip(),
-            "experience":       exp,
-            "class_teacher_of": self._class_var.get(),
-            "status":           self._status_var.get(),
-        }
-        self._on_save(data, self._is_new)
-        self.destroy()
+        self._toast(f"{row['name']} was removed from the staff registry.", "warning")

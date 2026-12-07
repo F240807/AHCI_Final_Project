@@ -15,6 +15,7 @@ from app.config import (
 )
 from app.components.cards import SectionHeader, StatusBadge, MetricCard
 from app.components.state_view import StateView, StateSwitchDemoBar
+from app.components.dialog import confirm_dialog, success_dialog, message_dialog
 
 
 class AttendanceScreen(ctk.CTkFrame):
@@ -268,6 +269,9 @@ class AttendanceScreen(ctk.CTkFrame):
 
         students = [s for s in self._state.students if s["class"] == self._selected_class]
         date_str = self._date_var.get()
+        if not students:
+            ctk.CTkLabel(self._table_scroll, text=f"No students are assigned to {self._selected_class}.\nChoose another class or date, then load the register again.",
+                         font=(Fonts.FAMILY, Fonts.SIZE_LG), text_color=Colors.TEXT_MUTED, justify="center").pack(pady=40)
 
         for idx, student in enumerate(students):
             sid = student["id"]
@@ -367,6 +371,28 @@ class AttendanceScreen(ctk.CTkFrame):
                 self._stat_labels[k].configure(text=f"  {k.capitalize()}: {c}  ")
 
     def _save_attendance(self):
+        """Figma: Save attendance? -> Attendance saved."""
+        students = [s for s in self._state.students if s["class"] == self._selected_class]
+        if not students:
+            self._show_no_students()
+            return
+        n = len(students)
+        confirm_dialog(
+            self, overline="Teacher", title="Save attendance?",
+            subtitle=f"You\u2019re saving the attendance register for {self._selected_class} on {_long_date(self._date_var.get())}.",
+            note=f"Check the {_count_word(n)} student record{'s' if n != 1 else ''} before saving. Cancel to keep editing.",
+            confirm_text="Save attendance", on_confirm=self._do_save_attendance,
+        )
+
+    def _show_no_students(self):
+        message_dialog(
+            self, overline="Teacher", title="No students to mark",
+            subtitle=f"No students are assigned to {self._selected_class} on {_long_date(self._date_var.get())}.",
+            note="Choose another class or date, then load the register again.",
+            buttons=[("Back to filters", "primary", None)],
+        )
+
+    def _do_save_attendance(self):
         date_str = self._date_var.get()
         students = [s for s in self._state.students if s["class"] == self._selected_class]
         records = []
@@ -381,14 +407,39 @@ class AttendanceScreen(ctk.CTkFrame):
                 "date": date_str,
                 "status": stat,
             })
-        self._state.save_attendance_batch(records)
-        self._toast(f"Attendance for {self._selected_class} ({date_str}) saved to SQLite database!", "success")
+        ok = self._state.save_attendance_batch(records)
+        if not ok:
+            message_dialog(self, overline="Teacher", title="Attendance wasn\u2019t saved",
+                           subtitle="EduTrack couldn\u2019t write to the school records on this computer.",
+                           note="Your ticks are still on screen. Try again in a moment.", note_kind="error",
+                           buttons=[("Keep editing", "secondary", None), ("Try again", "primary", self._do_save_attendance)])
+            return
+        success_dialog(self, overline="Teacher", title="Attendance saved",
+                       subtitle=f"{self._selected_class} \u00b7 {_long_date(date_str)}")
 
     def _load_attendance(self):
         self._selected_date = self._date_var.get()
         self._populate_rows()
+        if self._editable and not self._row_vars:
+            self._show_no_students()
+            return
         self._toast(f"Loaded attendance records for {self._selected_date}", "info")
 
     def _on_class_change(self, val):
         self._selected_class = val
         self._populate_rows()
+
+
+def _long_date(iso: str) -> str:
+    """'2026-11-14' -> '14 November 2026' (falls back to the input)."""
+    from datetime import datetime
+    try:
+        d = datetime.strptime(iso.strip(), "%Y-%m-%d")
+        return f"{d.day} {d.strftime('%B %Y')}"
+    except ValueError:
+        return iso
+
+
+def _count_word(n: int) -> str:
+    words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+    return words[n] if 0 <= n < len(words) else str(n)

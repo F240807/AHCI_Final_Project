@@ -28,6 +28,7 @@ from app.components.sidebar import Sidebar
 from app.components.topbar  import TopBar
 from app.components.toast   import ToastManager
 from app.components.state_view import STATE_SHORTCUTS
+from app.components.dialog import confirm_dialog
 
 # ── Screen imports (14 Real Screens) ──────────────────────────────────────────
 from app.screens.login            import LoginScreen
@@ -44,6 +45,9 @@ from app.screens.onboarding       import OnboardingScreen
 from app.screens.settings         import SettingsScreen
 from app.screens.profile          import ProfileScreen
 from app.screens.help             import HelpScreen
+from app.screens.class_views      import ClassTimetableScreen, AttendanceMatrixScreen, ClassReportScreen
+from app.screens.state_previews   import StatePreviewScreen
+from datetime import date as _date
 
 SCREEN_MAP = {
     "dashboard":        DashboardScreen,
@@ -59,6 +63,17 @@ SCREEN_MAP = {
     "settings":         SettingsScreen,
     "profile":          ProfileScreen,
     "help":             HelpScreen,
+    # Drill-down pages (Figma PDF p42–44) – reached from dashboard shortcuts, not the sidebar
+    "class_timetable":  ClassTimetableScreen,
+    "attendance_matrix": AttendanceMatrixScreen,
+    "class_report":     ClassReportScreen,
+}
+
+# Drill-down pages keep their parent item highlighted in the sidebar (as in Figma).
+SIDEBAR_PARENT = {
+    "class_timetable":   "dashboard",
+    "attendance_matrix": "dashboard",
+    "class_report":      "dashboard",
 }
 
 SCREEN_TITLES = {
@@ -76,6 +91,9 @@ SCREEN_TITLES = {
     "settings":         ("System & Accessibility",   "School settings, display preferences, and synchronization"),
     "profile":          ("My Account & Profile",     "Personal details, contact information, and account security"),
     "help":             ("Helpdesk & User Guidance", "Interactive documentation, accessibility cheat sheets, and technical support"),
+    "class_timetable":  ("Class timetable",          "Weekly period schedule \u00b7 Dar-e-Arqam School"),
+    "attendance_matrix": ("Attendance matrix",       f"Class attendance summary \u00b7 {_date.today().day} {_date.today():%B %Y}"),
+    "class_report":     ("Class report",             "Class results by subject and assessment"),
 }
 
 # Role-specific top-bar copy where the Figma frames differ per role.
@@ -121,6 +139,9 @@ class EduTrackApp(ctk.CTk):
         # ── Show login ────────────────────────────────────────────────────────
         self._show_login()
 
+        # ── F2 on the sign-in screen opens the review-only state previews (Figma p45)
+        self.bind_all("<F2>", self._show_state_previews)
+
         # ── Role switch event (from sidebar demo switcher) ────────────────────
         self.bind("<<RoleSwitch>>", self._on_role_switch)
 
@@ -135,6 +156,20 @@ class EduTrackApp(ctk.CTk):
         self._destroy_main_layout()
         self._login_screen = LoginScreen(self, self._on_login_success)
         self._login_screen.pack(fill="both", expand=True)
+
+    def _show_state_previews(self, event=None):
+        """F2 on the sign-in screen: review-only page with every recovery / first-use message (Figma p45)."""
+        login = getattr(self, "_login_screen", None)
+        if self._main_layout is not None or login is None or not login.winfo_exists():
+            return
+        login.destroy()
+        self._previews = StatePreviewScreen(self, on_back=self._close_state_previews)
+        self._previews.pack(fill="both", expand=True)
+
+    def _close_state_previews(self):
+        if getattr(self, "_previews", None) and self._previews.winfo_exists():
+            self._previews.destroy()
+        self._show_login()
 
     def _on_login_success(self, role: str, user_dict: dict):
         """Called by LoginScreen after successful auth."""
@@ -203,7 +238,7 @@ class EduTrackApp(ctk.CTk):
 
         # Update sidebar active state
         if self._sidebar and self._sidebar.winfo_exists():
-            self._sidebar.set_active(screen_key)
+            self._sidebar.set_active(SIDEBAR_PARENT.get(screen_key, screen_key))
 
         # Update topbar title
         if self._topbar and self._topbar.winfo_exists():
@@ -253,6 +288,14 @@ class EduTrackApp(ctk.CTk):
     # ── Logout ────────────────────────────────────────────────────────────────
 
     def _logout(self):
+        """Figma p65: Sign out? -> back to the sign-in screen."""
+        confirm_dialog(
+            self, overline="EduTrack", title="Sign out?",
+            subtitle="You\u2019ll return to the sign-in screen. Any unsaved changes may be lost.",
+            confirm_text="Sign out", on_confirm=self._do_logout,
+        )
+
+    def _do_logout(self):
         self._state.logout()
         self._destroy_main_layout()
         self._show_login()

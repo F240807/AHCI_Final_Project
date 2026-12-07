@@ -11,6 +11,7 @@ from app.config import (
     APP_NAME, SCHOOL_NAME, ROLE_ADMIN, ROLE_TEACHER, ROLE_PARENT,
 )
 from app.db.database import db
+from app.components.dialog import message_dialog
 
 
 class LoginScreen(ctk.CTkFrame):
@@ -197,6 +198,13 @@ class LoginScreen(ctk.CTkFrame):
         self._prefill()
         self._attempt_login()
 
+    def _focus_missing(self):
+        target = self._username_entry if not self._username_entry.get().strip() else self._password_entry
+        try:
+            target.focus_set()
+        except Exception:
+            pass
+
     def _attempt_login(self):
         role     = self._role_var.get()
         username = self._username_entry.get().strip()
@@ -204,6 +212,13 @@ class LoginScreen(ctk.CTkFrame):
 
         if not username or not password:
             self._error_var.set("⚠  Enter both your username and password to sign in.")
+            # Figma p30: "Check your sign-in details"
+            message_dialog(
+                self, overline="Sign in", title="Check your sign-in details",
+                subtitle="Sign-in needs a role, a username and a password.",
+                note="Use your school-issued username. If you\u2019ve forgotten it, contact your school office.",
+                buttons=[("Back to sign in", "primary", self._focus_missing)],
+            )
             return
 
         # 1. Try authenticating via SQLite database
