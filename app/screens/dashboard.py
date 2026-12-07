@@ -68,7 +68,7 @@ class DashboardScreen(ctk.CTkFrame):
         stats = self._stats
 
         # Banner
-        banner = ctk.CTkFrame(parent, fg_color=Colors.SECONDARY, corner_radius=12, height=100)
+        banner = ctk.CTkFrame(parent, fg_color=Colors.SECONDARY, corner_radius=12, height=116)
         banner.pack(fill="x", padx=pad, pady=(Spacing.SM, 0))
         banner.pack_propagate(False)
 
@@ -78,23 +78,24 @@ class DashboardScreen(ctk.CTkFrame):
 
         ctk.CTkLabel(bi,
                      text=f"Welcome back, {name}! 🛡",
-                     font=(Fonts.FAMILY, Fonts.SIZE_2XL, Fonts.WEIGHT_BOLD),
+                     font=(Fonts.FAMILY, Fonts.SIZE_3XL, Fonts.WEIGHT_BOLD),
                      text_color=Colors.TEXT_WHITE).pack(anchor="w")
         ctk.CTkLabel(bi,
                      text=date.today().strftime("%A, %d %B %Y") + "  ·  Dar-e-Arqam School",
                      font=(Fonts.FAMILY, Fonts.SIZE_SM),
-                     text_color="#90CAF9").pack(anchor="w", pady=(3, 0))
+                     text_color="#E2E8F0").pack(anchor="w", pady=(6, 0))
         ctk.CTkLabel(bi,
                      text="Administrator  ·  Full System Access  ·  SQLite Active",
-                     font=(Fonts.FAMILY, Fonts.SIZE_XS),
-                     text_color="#64B5F6").pack(anchor="w", pady=(2, 0))
+                     font=(Fonts.FAMILY, Fonts.SIZE_SM),
+                     text_color="#A7B4C6").pack(anchor="w", pady=(6, 0))
 
         # Attendance pct on right
         qs = ctk.CTkFrame(banner, fg_color="transparent", cursor="hand2")
         qs.place(relx=0.97, rely=0.5, anchor="e")
-        ac = Colors.SUCCESS if stats["attendance_pct"] >= 85 else Colors.WARNING
+        # Light tints stay readable on the navy hero (Figma uses a coral figure here)
+        ac = "#4ADE80" if stats["attendance_pct"] >= 85 else "#F87171"
         ctk.CTkLabel(qs, text=f"{stats['attendance_pct']}%",
-                     font=(Fonts.FAMILY, Fonts.SIZE_4XL, Fonts.WEIGHT_BOLD),
+                     font=(Fonts.FAMILY, Fonts.SIZE_5XL, Fonts.WEIGHT_BOLD),
                      text_color=ac).pack()
         ctk.CTkLabel(qs, text="Today's Attendance ↗",
                      font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
@@ -196,8 +197,8 @@ class DashboardScreen(ctk.CTkFrame):
 
         bi = ctk.CTkFrame(banner, fg_color="transparent")
         bi.place(relx=0.02, rely=0.5, anchor="w")
-        ctk.CTkLabel(bi, text=f"Assalam-o-Alaikum, {name}! 📚", font=(Fonts.FAMILY, Fonts.SIZE_2XL, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_WHITE).pack(anchor="w")
-        ctk.CTkLabel(bi, text=f"Class Teacher – {t_class}  ·  Dar-e-Arqam School", font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color="#80CBC4").pack(anchor="w", pady=(3, 0))
+        ctk.CTkLabel(bi, text=f"Assalam-o-Alaikum, {name}! 📚", font=(Fonts.FAMILY, Fonts.SIZE_3XL, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_WHITE).pack(anchor="w")
+        ctk.CTkLabel(bi, text=f"Class Teacher – {t_class}  ·  Dar-e-Arqam School", font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color="#C3CDDA").pack(anchor="w", pady=(4, 0))
 
         # KPI Row
         SectionHeader(parent, "Teacher Overview", "Click cards for direct marking and schedule management").pack(fill="x", padx=pad, pady=(Spacing.XL, Spacing.SM))
@@ -214,7 +215,7 @@ class DashboardScreen(ctk.CTkFrame):
 
         for col, (title, val, acc, sub, tr, tc, cmd) in enumerate(teacher_kpis):
             cf.columnconfigure(col, weight=1)
-            MetricCard(cf, title=title, value=val, icon="●", accent=acc, sub_label=sub, trend=tr, trend_color=tc, command=cmd).grid(row=0, column=col, padx=(0, Spacing.MD if col < 3 else 0), sticky="nsew", ipady=4)
+            MetricCard(cf, title=title, value=val, icon="●", accent=acc, sub_label=sub, trend=tr, trend_color=tc, command=cmd, value_size=24).grid(row=0, column=col, padx=(0, Spacing.MD if col < 3 else 0), sticky="nsew", ipady=4)
 
         # Quick Actions
         SectionHeader(parent, "Teacher Shortcuts", "Direct operations").pack(fill="x", padx=pad, pady=(Spacing.XL, Spacing.SM))

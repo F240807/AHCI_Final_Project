@@ -19,16 +19,17 @@ The app is a CustomTkinter desktop application, so it was aligned frame-by-frame
 | Timetable | "Select View:" label left of the dropdown | Label order fixed; break column header made readable. |
 | Settings | Three role versions (Admin editable, Teacher/Parent read-only school context) | `app/screens/settings.py` rebuilt per role with the Figma copy. Changes apply immediately with a toast (no Save button in Figma). |
 | Profile | Hero card + two cards (contact info, password) | Removed the "Recent Account Audit Trail" card. |
+| Typography | Inter, ramp 11 / 12 / 14 / 16 / 18 / 20 / 30 / 36 px | Inter (SIL OFL) is bundled in `assets/fonts/` and registered at start-up, so the app no longer falls back to the system font. `Fonts.SIZE_*` in `app/config.py` now follows the Figma ramp; KPI values use 30 px (admin) and 24 px (teacher, parent, reports) as in the frames. |
+| Attendance (Teacher) status | Checkboxes | Status controls are now checkboxes, sharing one value per student so only one status can be ticked. |
 | Error messages | Plain language (Section 5.3) | Login and error states no longer show technical codes like "Code 503". |
 
 ## 2. Remaining differences and why
 
 | Screen | Difference between Figma and app | Reason | Fixed by Phase 5? |
 | :--- | :--- | :--- | :--- |
-| All | Font is the system UI font (e.g. Segoe UI / Adwaita Sans), Figma uses Inter | Tkinter can only use installed fonts; Inter is used when installed | Optional — bundle Inter |
 | All | Icons are Unicode glyphs instead of the Figma icon set | CustomTkinter has no SVG icon support without extra assets | Yes — export PNG icons from Figma |
-| Teacher · Attendance | Status uses radio buttons; Figma draws checkboxes | Only one status per student is valid, so radio buttons prevent errors (Golden Rule 5) | No (intentional) |
 | Admin dashboard | Attendance-by-class and Action Required panels show live data; Figma shows their empty state | Figma frame shows the empty state; the app shows real data and falls back to the empty state | No (both states exist) |
+| All | Tk only renders Regular and Bold, so Figma's Medium / SemiBold text shows as Regular / Bold | Tk font-weight limitation | No |
 | Teacher · Marks | Most text in the Figma frame is underlined | No other frame uses underlined text, so the app keeps plain text for consistency (Golden Rule 1) | Fix in Figma |
 | All | Empty / Loading / Error / Offline states are switched with Ctrl+1…5 | They are not shown on the Figma default frames; keeping them off-screen keeps the layout identical | No |
 | Sidebar footer | Teacher name shows "Ustaz Bilal Ahmed" (Figma: "Bilal Ahmed") | Name comes from the database record | No |

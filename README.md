@@ -46,7 +46,7 @@ AHCI-Project/
 │   ├── screens/          # 14 Role-scoped screen implementations
 │   ├── config.py         # Global theme constants, colors, fonts, and flags (DEMO_MODE)
 │   └── state.py          # Central application state singleton
-├── assets/               # Application icons (icon.ico, icon.png)
+├── assets/               # App icons and the bundled Inter font (assets/fonts, SIL Open Font License)
 ├── tests/                # Automated headless smoke test suite
 │   └── test_smoke.py
 ├── build.sh              # Linux / macOS standalone build script
@@ -164,6 +164,10 @@ DEMO_MODE = True  # Set to False for production deployment
 The app follows the Phase 4 hi-fi Figma file (`Hi-Fi` page: Login + Admin / Teacher / Parent frames).
 See [docs/FIGMA_VS_APP.md](docs/FIGMA_VS_APP.md) for the screen-by-screen comparison and every
 remaining difference with its reason.
+
+**Typography:** the Figma design uses **Inter**. The font ships with the app in `assets/fonts/`
+(SIL Open Font License, see `assets/fonts/LICENSE.txt`) and is registered at start-up, so text looks the
+same on every machine. Sizes follow the Figma ramp (11 / 12 / 14 / 16 / 18 / 20 / 30 / 36 px).
 
 ### Navigation per role (matches the Figma sidebars)
 

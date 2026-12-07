@@ -203,9 +203,9 @@ class MarksScreen(ctk.CTkFrame):
             pct = round((m["obtained"] / m["total_marks"]) * 100, 1)
             ctk.CTkLabel(rf, text=m["subject"], width=200, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=10)
             ctk.CTkLabel(rf, text=m["assessment"], width=140, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_MUTED, anchor="w").pack(side="left", padx=10)
-            ctk.CTkLabel(rf, text=str(m["total_marks"]), width=100, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_SECONDARY, anchor="w").pack(side="left", padx=10)
-            ctk.CTkLabel(rf, text=str(m["obtained"]), width=100, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY, anchor="w").pack(side="left", padx=10)
-            ctk.CTkLabel(rf, text=f"{pct}%", width=120, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.SUCCESS if pct >= 80 else Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=10)
+            ctk.CTkLabel(rf, text=str(m["total_marks"]), width=100, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_SECONDARY, anchor="w").pack(side="left", padx=10)
+            ctk.CTkLabel(rf, text=str(m["obtained"]), width=100, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY, anchor="w").pack(side="left", padx=10)
+            ctk.CTkLabel(rf, text=f"{pct}%", width=120, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.SUCCESS if pct >= 80 else Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=10)
             StatusBadge(rf, m.get("grade", "A")).pack(side="left", padx=10)
             ctk.CTkLabel(rf, text="Distinction Achieved" if pct>=90 else "Good Standing", width=200, font=(Fonts.FAMILY, Fonts.SIZE_XS), text_color=Colors.TEXT_MUTED, anchor="w").pack(side="left", padx=10)
 
@@ -230,7 +230,7 @@ class MarksScreen(ctk.CTkFrame):
             rf.pack_propagate(False)
 
             ctk.CTkLabel(rf, text=str(idx + 1), width=50, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_MUTED, anchor="w").pack(side="left", padx=4)
-            ctk.CTkLabel(rf, text=s.get("roll_no", "-"), width=70, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=4)
+            ctk.CTkLabel(rf, text=s.get("roll_no", "-"), width=70, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=4)
             ctk.CTkLabel(rf, text=s["name"], width=240, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=4)
 
             entry_f = ctk.CTkFrame(rf, width=160, fg_color="transparent")
@@ -240,17 +240,17 @@ class MarksScreen(ctk.CTkFrame):
             self._mark_entries[sid] = var
 
             if self._editable:
-                ent = ctk.CTkEntry(entry_f, textvariable=var, width=80, height=28, corner_radius=6, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY)
+                ent = ctk.CTkEntry(entry_f, textvariable=var, width=80, height=28, corner_radius=6, font=(Fonts.FAMILY, Fonts.SIZE_SM), fg_color=Colors.BG_INPUT, border_color=Colors.BORDER, text_color=Colors.TEXT_PRIMARY)
                 ent.pack(side="left")
                 var.trace_add("write", lambda *_, sid=sid: self._on_mark_changed(sid))
             else:
-                ctk.CTkLabel(entry_f, text=init_obt, width=80, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY, anchor="w").pack(side="left")
+                ctk.CTkLabel(entry_f, text=init_obt, width=80, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY, anchor="w").pack(side="left")
 
             glbl = StatusBadge(rf, rec["grade"] if rec else "B")
             glbl.pack(side="left", padx=10)
             self._grade_lbls[sid] = glbl
 
-            plbl = ctk.CTkLabel(rf, text="75.0%", width=100, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_SECONDARY, anchor="w")
+            plbl = ctk.CTkLabel(rf, text="75.0%", width=100, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_SECONDARY, anchor="w")
             plbl.pack(side="left", padx=4)
             self._pct_lbls[sid] = plbl
 

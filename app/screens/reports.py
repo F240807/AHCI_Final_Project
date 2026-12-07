@@ -198,7 +198,7 @@ class ReportsScreen(ctk.CTkFrame):
             ("At-Risk Count", "2 Students", Colors.DANGER, "Needs Intervention"),
         ]):
             kpi_row.columnconfigure(col, weight=1)
-            MetricCard(kpi_row, title=t, value=v, accent=a, sub_label=s).grid(row=0, column=col, padx=(0, Spacing.SM if col < 3 else 0), sticky="nsew")
+            MetricCard(kpi_row, title=t, value=v, accent=a, sub_label=s, value_size=24, accent_strip=False).grid(row=0, column=col, padx=(0, Spacing.SM if col < 3 else 0), sticky="nsew")
 
         # Report Breakdown Table
         SectionHeader(self._preview_scroll, f"Analytics Breakdown: {self._filter_class}", f"Showing results for {self._tier_var.get()}").pack(fill="x", padx=pad, pady=(Spacing.MD, Spacing.SM))
@@ -219,13 +219,13 @@ class ReportsScreen(ctk.CTkFrame):
             rf.pack(fill="x")
             rf.pack_propagate(False)
 
-            ctk.CTkLabel(rf, text=s.get("roll_no", "-"), width=60, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
+            ctk.CTkLabel(rf, text=s.get("roll_no", "-"), width=60, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
             ctk.CTkLabel(rf, text=s["name"], width=220, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="88", width=90, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="84", width=90, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="90", width=90, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="86", width=120, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
-            ctk.CTkLabel(rf, text="87.0%", width=100, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY, anchor="w").pack(side="left", padx=8)
+            ctk.CTkLabel(rf, text="88", width=90, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
+            ctk.CTkLabel(rf, text="84", width=90, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
+            ctk.CTkLabel(rf, text="90", width=90, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
+            ctk.CTkLabel(rf, text="86", width=120, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=8)
+            ctk.CTkLabel(rf, text="87.0%", width=100, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.PRIMARY, anchor="w").pack(side="left", padx=8)
             StatusBadge(rf, "Active").pack(side="left", padx=8)
 
     def _on_facet_changed(self, _=None):

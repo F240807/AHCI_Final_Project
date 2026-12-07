@@ -193,6 +193,7 @@ class ParentDashboardScreen(ctk.CTkFrame):
                 trend=tr,
                 trend_color=tc,
                 command=cmd,
+                value_size=24,
             ).grid(row=0, column=col, padx=(0, Spacing.MD if col < 3 else 0), sticky="nsew", ipady=4)
 
         # ── 3. Two-Column Layout: Subject Scores & Attendance Breakdown ────────

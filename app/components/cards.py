@@ -29,6 +29,8 @@ class MetricCard(ctk.CTkFrame):
         trend:       str  = "",
         trend_color: str  = Colors.SUCCESS,
         command           = None,
+        value_size:  int  = 30,      # Figma KPI value: Inter ExtraBold 30 px
+        accent_strip: bool = True,
         **kwargs
     ):
         super().__init__(
@@ -42,13 +44,16 @@ class MetricCard(ctk.CTkFrame):
         )
         self._accent = accent
         self._cmd = command
+        self._value_size = value_size
+        self._accent_strip = accent_strip
         self._build(title, value, icon, sub_label, accent, trend, trend_color)
         self._bind_events()
 
     def _build(self, title, value, icon, sub_label, accent, trend, trend_color):
         # Top accent strip
-        strip = ctk.CTkFrame(self, height=4, fg_color=accent, corner_radius=0)
-        strip.pack(fill="x", side="top")
+        if self._accent_strip:
+            strip = ctk.CTkFrame(self, height=4, fg_color=accent, corner_radius=0)
+            strip.pack(fill="x", side="top")
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=Spacing.LG, pady=Spacing.LG)
@@ -78,23 +83,26 @@ class MetricCard(ctk.CTkFrame):
 
         # Row 2: big value
         ctk.CTkLabel(body, text=value,
-                     font=(Fonts.FAMILY, Fonts.SIZE_4XL, Fonts.WEIGHT_BOLD),
+                     font=(Fonts.FAMILY, self._value_size, Fonts.WEIGHT_BOLD),
                      text_color=Colors.TEXT_HEADING,
                      anchor="w").pack(fill="x", pady=(8, 0))
 
-        # Row 3: sub-label + trend
+        # Row 3: sub-label + trend (long labels wrap instead of colliding, as in Figma)
         row3 = ctk.CTkFrame(body, fg_color="transparent")
-        row3.pack(fill="x", pady=(2, 0))
+        row3.pack(fill="x", pady=(4, 0))
+        row3.grid_columnconfigure(0, weight=1)
         if sub_label:
             ctk.CTkLabel(row3, text=sub_label,
-                         font=(Fonts.FAMILY, Fonts.SIZE_XS),
+                         font=(Fonts.FAMILY, Fonts.SIZE_SM),
                          text_color=Colors.TEXT_MUTED,
-                         anchor="w").pack(side="left")
+                         wraplength=130 if trend else 220, justify="left",
+                         anchor="w").grid(row=0, column=0, sticky="w")
         if trend:
             ctk.CTkLabel(row3, text=trend,
-                         font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
+                         font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
                          text_color=trend_color,
-                         anchor="e").pack(side="right")
+                         wraplength=110, justify="right",
+                         anchor="e").grid(row=0, column=1, sticky="e", padx=(6, 0))
 
     @staticmethod
     def _alpha_color(hex_color: str) -> str:

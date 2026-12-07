@@ -96,8 +96,27 @@ class Colors:
     LEAVE_COLOR   = "#0D47A1"
 
 
+FONTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts")
+
+
+def _register_bundled_fonts() -> None:
+    """Register the bundled Inter TTFs (SIL OFL) so the app uses the Figma typeface
+    even on machines where Inter is not installed."""
+    try:
+        import customtkinter as _ctk
+        for name in ("Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf"):
+            path = os.path.join(FONTS_DIR, name)
+            if os.path.isfile(path):
+                _ctk.FontManager.load_font(path)
+    except Exception:
+        pass
+
+
+_register_bundled_fonts()
+
+
 def _detect_ui_font() -> str:
-    candidates = ["Segoe UI", "Inter", "Ubuntu", "Adwaita Sans", "DejaVu Sans", "Liberation Sans", "Cantarell", "Helvetica", "Arial"]
+    candidates = ["Inter", "Segoe UI", "Ubuntu", "Adwaita Sans", "DejaVu Sans", "Liberation Sans", "Cantarell", "Helvetica", "Arial"]
     try:
         import tkinter as _tk
         import tkinter.font as _tkfont
@@ -135,14 +154,15 @@ class Fonts:
     FAMILY      = _detect_ui_font()
     FAMILY_MONO = _detect_mono_font()
 
-    SIZE_XS   = 10
-    SIZE_SM   = 11
+    # Matches the Figma Hi-Fi type ramp (Inter, px): 11 / 12 / 14 / 16 / 18 / 20 / 30 / 36
+    SIZE_XS   = 11   # overline labels, e.g. "NAVIGATION", sidebar role caption
+    SIZE_SM   = 12   # body / secondary text, KPI labels, buttons
     SIZE_BASE = 12
-    SIZE_MD   = 13
+    SIZE_MD   = 14   # card titles, nav items
     SIZE_LG   = 14
-    SIZE_XL   = 16
-    SIZE_2XL  = 18
-    SIZE_3XL  = 22
+    SIZE_XL   = 16   # top bar title, section headers
+    SIZE_2XL  = 18   # brand wordmark
+    SIZE_3XL  = 20   # hero welcome line
     SIZE_4XL  = 28
     SIZE_5XL  = 36
 

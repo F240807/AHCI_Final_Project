@@ -160,14 +160,14 @@ class TimetableScreen(ctk.CTkFrame):
         hrow.pack(fill="x")
         hrow.pack_propagate(False)
 
-        ctk.CTkLabel(hrow, text="Day / Period", width=110,
+        ctk.CTkLabel(hrow, text="Day / Period", width=100,
                      font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
                      text_color=Colors.TEXT_WHITE, anchor="w").pack(side="left", padx=8)
 
         for period in PERIODS:
             is_break = "Break" in period or "Zuhr" in period
             ctk.CTkLabel(hrow, text=period,
-                         width=130 if not is_break else 95,
+                         width=124 if not is_break else 92,
                          font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
                          text_color="#B3E5FC" if is_break else Colors.TEXT_WHITE,  # readable on blue header
                          anchor="center").pack(side="left", padx=1)
@@ -180,7 +180,7 @@ class TimetableScreen(ctk.CTkFrame):
             ctk.CTkFrame(grid, height=1, fg_color=Colors.DIVIDER, corner_radius=0).pack(fill="x")
 
             # Day label
-            day_lbl = ctk.CTkFrame(row, width=110, fg_color="transparent")
+            day_lbl = ctk.CTkFrame(row, width=100, fg_color="transparent")
             day_lbl.pack(side="left", fill="y")
             day_lbl.pack_propagate(False)
             ctk.CTkLabel(day_lbl, text=day,
@@ -191,7 +191,7 @@ class TimetableScreen(ctk.CTkFrame):
             for p_idx in range(len(PERIODS)):
                 period_time = PERIODS[p_idx]
                 is_break = "Break" in period_time or "Zuhr" in period_time
-                w = 130 if not is_break else 95
+                w = 124 if not is_break else 92
 
                 if is_break:
                     cell = ctk.CTkFrame(row, width=w, fg_color="#F0F4F8", corner_radius=0)
@@ -236,7 +236,7 @@ class TimetableScreen(ctk.CTkFrame):
                     cell, text=display_text,
                     font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD if display_text != "—" else Fonts.WEIGHT_NORMAL),
                     text_color=border_c if display_text != "—" else Colors.TEXT_MUTED,
-                    justify="center",
+                    justify="center", wraplength=w - 12,
                 )
                 lbl.pack(expand=True)
 

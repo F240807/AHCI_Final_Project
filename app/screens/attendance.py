@@ -116,7 +116,7 @@ class AttendanceScreen(ctk.CTkFrame):
 
         if self._editable:
             ctk.CTkButton(
-                sel_inner, text="💾  Save to Database",
+                sel_inner, text="💾  Save attendance",
                 height=34, width=160, corner_radius=8,
                 font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD),
                 fg_color=Colors.PRIMARY, hover_color=Colors.PRIMARY_DARK,
@@ -200,7 +200,7 @@ class AttendanceScreen(ctk.CTkFrame):
         h.pack(fill="x")
         h.pack_propagate(False)
 
-        cols = [("#", 45), ("Roll No", 75), ("Student Name", 240), ("Attendance Status", 320), ("30-Day %", 100)]
+        cols = [("#", 45), ("Roll No", 75), ("Student Name", 240), ("Attendance Status", 380), ("30-Day %", 100)]
         for label, w in cols:
             ctk.CTkLabel(h, text=label, width=w, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_HEADING, anchor="w").pack(side="left", padx=10)
 
@@ -232,7 +232,7 @@ class AttendanceScreen(ctk.CTkFrame):
         ]
         for col, (title, val, acc, sub) in enumerate(kpis):
             kpi_row.columnconfigure(col, weight=1)
-            MetricCard(kpi_row, title=title, value=val, accent=acc, sub_label=sub).grid(row=0, column=col, padx=(0, Spacing.MD if col < 3 else 0), sticky="nsew")
+            MetricCard(kpi_row, title=title, value=val, accent=acc, sub_label=sub, value_size=24).grid(row=0, column=col, padx=(0, Spacing.MD if col < 3 else 0), sticky="nsew")
 
         # Chronological Log Table
         tbl = ctk.CTkFrame(parent, fg_color=Colors.BG_CARD, corner_radius=10, border_width=1, border_color=Colors.BORDER)
@@ -284,23 +284,36 @@ class AttendanceScreen(ctk.CTkFrame):
             self._row_frames[sid] = rf
 
             ctk.CTkLabel(rf, text=str(idx + 1), width=45, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_MUTED, anchor="w").pack(side="left", padx=10)
-            ctk.CTkLabel(rf, text=student.get("roll_no", "-"), width=75, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=10)
+            ctk.CTkLabel(rf, text=student.get("roll_no", "-"), width=75, font=(Fonts.FAMILY, Fonts.SIZE_SM), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=10)
             ctk.CTkLabel(rf, text=student["name"], width=240, font=(Fonts.FAMILY, Fonts.SIZE_SM, Fonts.WEIGHT_BOLD), text_color=Colors.TEXT_PRIMARY, anchor="w").pack(side="left", padx=10)
 
             # Buttons container
-            bc = ctk.CTkFrame(rf, fg_color="transparent", width=320)
+            bc = ctk.CTkFrame(rf, fg_color="transparent", width=380)
             bc.pack(side="left", padx=10)
 
             if self._editable:
+                # Figma draws checkboxes; they share one variable so only one status
+                # per student can be ticked (clicking a ticked box keeps it ticked).
+                boxes = []
                 for status in self.STATUSES:
                     sc = self.STATUS_COLORS[status]
-                    btn = ctk.CTkRadioButton(
-                        bc, text=status, variable=var, value=status,
-                        font=(Fonts.FAMILY, Fonts.SIZE_XS, Fonts.WEIGHT_BOLD),
-                        text_color=sc, fg_color=sc, hover_color=sc,
+                    cb = ctk.CTkCheckBox(
+                        bc, text=status, variable=var, onvalue=status, offvalue=status,
+                        width=24, checkbox_width=18, checkbox_height=18, corner_radius=4, border_width=2,
+                        font=(Fonts.FAMILY, Fonts.SIZE_LG),
+                        fg_color=sc, hover_color=sc, border_color="#94A3B8",
+                        text_color=Colors.TEXT_SECONDARY,
                         command=self._update_stats_display,
                     )
-                    btn.pack(side="left", padx=(0, 10))
+                    cb.pack(side="left", padx=(0, 14))
+                    boxes.append((status, cb))
+
+                def _recolor(*_a, v=var, boxes=boxes):
+                    cur = v.get()
+                    for st, b in boxes:
+                        b.configure(text_color=self.STATUS_COLORS[st] if st == cur else Colors.TEXT_SECONDARY)
+                var.trace_add("write", _recolor)
+                _recolor()
             else:
                 StatusBadge(bc, init_status).pack(side="left")
 

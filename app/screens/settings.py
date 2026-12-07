@@ -104,7 +104,7 @@ class SettingsScreen(ctk.CTkFrame):
         self._hc_switch.pack(side="right")
 
         row = self._row(body1, "Active UI Font Family:")
-        ctk.CTkLabel(row, text=Fonts.FAMILY, font=(Fonts.FAMILY_MONO, Fonts.SIZE_SM),
+        ctk.CTkLabel(row, text=Fonts.FAMILY, font=(Fonts.FAMILY, Fonts.SIZE_SM),
                      text_color=Colors.PRIMARY).pack(side="right")
 
         # ── 2. Role-specific school details ───────────────────────────────────
